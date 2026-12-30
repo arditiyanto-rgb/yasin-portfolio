@@ -1005,6 +1005,112 @@ async function main() {
       close: modalCloseInfo,
     };
 
+    // Check 7b: Published count (6 published), compact #works, Bose YouTube modal embed + Escape close
+    const boseRailInfo = await cdp.evalValue(`(() => {
+      const worksSec = document.querySelector('#works');
+      const rail = document.querySelector('.work-stage-rail');
+      const railHead = document.querySelector('.work-rail-head')?.textContent?.trim() || '';
+      const selectBtn = document.querySelector('[data-project-select="work-bose"]');
+      if (!worksSec || !rail || !selectBtn) {
+        return { ok: false, reason: 'Missing #works, .work-stage-rail, or work-bose selector' };
+      }
+      const worksHeight = Math.round(worksSec.getBoundingClientRect().height);
+      selectBtn.click();
+      const preview = document.querySelector('[data-work-stage-preview]');
+      const activeProject = preview?.dataset?.activeProject || null;
+      const posterImg = preview?.querySelector('img');
+      return {
+        ok: railHead.includes('6 published') && worksHeight <= 900 && activeProject === 'work-bose',
+        railHead,
+        worksHeight,
+        activeProject,
+        posterSrc: posterImg?.getAttribute('src') || null,
+      };
+    })()`);
+
+    await waitForSettle(cdp, 250);
+
+    const bosePosterLoaded = await cdp.evalValue(`(() => {
+      const img = document.querySelector('[data-work-stage-preview] img');
+      if (!img) return { ok: false, reason: 'Missing poster image' };
+      return {
+        ok: img.complete && img.naturalWidth === 1280 && img.naturalHeight === 720,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+      };
+    })()`);
+
+    const boseModalPlayInfo = await cdp.evalValue(`(() => {
+      const trigger = document.querySelector('[data-work-stage-preview] [data-project-open="work-bose"]');
+      if (!trigger) return { ok: false, reason: 'Missing work-bose stage open trigger' };
+      trigger.dataset.verifyFocusMarker = 'bose-trigger-origin';
+      trigger.focus();
+      trigger.click();
+
+      const playBtn = document.querySelector('[data-case-modal] [data-modal-play]');
+      if (!playBtn) return { ok: false, reason: 'Missing [data-modal-play] inside work-bose modal' };
+      playBtn.click();
+
+      const iframe = document.querySelector('[data-case-modal] iframe.case-modal__iframe');
+      if (!iframe) return { ok: false, reason: 'YouTube iframe did not mount after play click' };
+      const rect = iframe.getBoundingClientRect();
+      const focusOnClose = document.activeElement?.hasAttribute('data-modal-close') || false;
+      return {
+        ok:
+          iframe.src.startsWith('https://www.youtube-nocookie.com/embed/mWx6C7vl9OE') &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          focusOnClose,
+        iframeSrc: iframe.src,
+        iframeWidth: Math.round(rect.width),
+        iframeHeight: Math.round(rect.height),
+        focusOnClose,
+        activeTag: document.activeElement?.tagName || null,
+      };
+    })()`);
+
+    if (boseModalPlayInfo.ok) {
+      await waitForSettle(cdp, 250);
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: 'Escape',
+        code: 'Escape',
+        windowsVirtualKeyCode: 27,
+        nativeVirtualKeyCode: 27,
+      });
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'Escape',
+        code: 'Escape',
+        windowsVirtualKeyCode: 27,
+        nativeVirtualKeyCode: 27,
+      });
+      await waitForSettle(cdp, 200);
+    }
+
+    const boseModalCloseInfo = await cdp.evalValue(`(() => {
+      const dialog = document.querySelector('[data-case-modal][role="dialog"]');
+      const rect = dialog ? dialog.getBoundingClientRect() : { width: 0, height: 0 };
+      const closed = !dialog || rect.height === 0 || Boolean(dialog.closest('[hidden]'));
+      const remainingIframes = document.querySelectorAll('iframe').length;
+      const focusReturned = document.activeElement?.dataset?.verifyFocusMarker === 'bose-trigger-origin';
+      return { closed, remainingIframes, focusReturned };
+    })()`);
+
+    report.checks.boseCommercialModal = {
+      ok:
+        Boolean(boseRailInfo.ok) &&
+        Boolean(bosePosterLoaded.ok) &&
+        Boolean(boseModalPlayInfo.ok) &&
+        boseModalCloseInfo.closed &&
+        boseModalCloseInfo.remainingIframes === 0 &&
+        boseModalCloseInfo.focusReturned,
+      rail: boseRailInfo,
+      poster: bosePosterLoaded,
+      play: boseModalPlayInfo,
+      close: boseModalCloseInfo,
+    };
+
     // Check 8: prefers-reduced-motion: reduce
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
