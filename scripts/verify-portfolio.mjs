@@ -888,6 +888,31 @@ async function main() {
       heroPixels: heroPixelAudit,
     };
 
+    // Check 4b: 1-word browser tab title ('Yasin') & favicon SVG integrity
+    const tabMeta = await cdp.evalValue(`(async () => {
+      const link = document.querySelector('link[rel="icon"]');
+      const href = link?.getAttribute('href') || null;
+      let favOk = false;
+      let favSvg = '';
+      if (href) {
+        const res = await fetch(new URL(href, location.href));
+        favOk = res.ok;
+        favSvg = await res.text();
+      }
+      return {
+        title: document.title,
+        oneWord: document.title === 'Yasin' && !/\\s/.test(document.title),
+        favHref: href,
+        favOk,
+        hasYMonogram: favSvg.includes('#f4f3ef') && favSvg.includes('#e12631'),
+      };
+    })()`);
+
+    report.checks.tabTitleAndFavicon = {
+      ok: Boolean(tabMeta.oneWord && tabMeta.favOk && tabMeta.hasYMonogram),
+      ...tabMeta,
+    };
+
     // Check 4: Section landmarks (5 Acts) + exact 7 experience roles
     const sectionAudit = await cdp.evalValue(`(() => {
       const sections = Array.from(document.querySelectorAll('section'));

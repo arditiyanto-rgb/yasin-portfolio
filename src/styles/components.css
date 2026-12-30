@@ -71,9 +71,8 @@
 }
 
 .topbar__mark {
-  width: 17px;
-  height: 17px;
-  color: var(--accent);
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
 }
 

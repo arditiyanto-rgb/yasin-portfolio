@@ -238,9 +238,10 @@ export function renderPortfolioApp(
     <header class="topbar">
       <div class="topbar__inner wrap">
         <a class="topbar__brand" href="#hero" aria-label="${esc(data.profile.displayName)} home">
-          <svg class="topbar__mark" viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="2" y="2" width="16" height="16" rx="3.5" fill="currentColor" />
-            <ellipse cx="10" cy="10" rx="2.8" ry="5.1" fill="var(--bg)" />
+          <svg class="topbar__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="1" y="1" width="30" height="30" rx="7" fill="#0a0a0b" stroke="#27272c" stroke-width="1.5" />
+            <path d="M7.5 8.5H12.1L16 15.2L19.9 8.5H24.5L18.2 18.4V25H13.8V18.4Z" fill="#f4f3ef" />
+            <circle cx="16" cy="9.1" r="2.45" fill="#e12631" />
           </svg>
           <span>${esc(data.profile.displayName)}</span>
         </a>
