@@ -1,0 +1,118 @@
+/*
+ * Core Design Tokens — Obsidian Darkroom (dark) & Archival Drafting Stock (light).
+ * Wave 2 style builder refines typography, scale, and motion curves from Wave 1 research.
+ */
+
+:root {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --font-features: "calt" 1, "kern" 1;
+
+  --red-400: #fb7b78;
+  --red-600: #e12631;
+  --red-700: #d31b29;
+  --red-800: #b71824;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 104px;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  --container-max: 1280px;
+  --topbar-h: 56px;
+
+  --z-base: 1;
+  --z-nav: 40;
+  --z-modal: 200;
+
+  --spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-mid: 280ms;
+
+  --brand-primary: var(--red-600);
+  --brand-accent: #9aa4b2;
+  --brand-canvas: #0e0f12;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #111112;
+  --bg-sunken: #141416;
+  --bg-surface: #18181a;
+  --bg-surface-2: #222226;
+  --bg-hover: #27272c;
+  --bg-wash: rgb(243 241 236 / 0.05);
+
+  --ink-primary: #f3f1ec;
+  --ink-secondary: rgb(243 241 236 / 0.72);
+  --ink-muted: rgb(243 241 236 / 0.48);
+
+  --hairline: rgb(243 241 236 / 0.11);
+  --border: #2f2f34;
+  --edge: #3c3c42;
+
+  --accent: var(--red-600);
+  --accent-hover: #cb1c29;
+  --accent-ink: #ffffff;
+  --accent-text: var(--red-400);
+  --focus-ring: var(--red-400);
+
+  --scrim: rgb(0 0 0 / 0.68);
+  --shadow-float: 0 0 0 1px var(--edge), 0 16px 40px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #eceae4;
+  --bg-sunken: #f3f1ec;
+  --bg-surface: #fbfaf7;
+  --bg-surface-2: #efede7;
+  --bg-hover: #e5e2da;
+  --bg-wash: rgb(20 20 21 / 0.04);
+
+  --ink-primary: #141415;
+  --ink-secondary: rgb(20 20 21 / 0.72);
+  --ink-muted: rgb(20 20 21 / 0.54);
+
+  --hairline: rgb(20 20 21 / 0.12);
+  --border: #d8d5cc;
+  --edge: #c9c5ba;
+
+  --accent: var(--red-700);
+  --accent-hover: #b71824;
+  --accent-ink: #ffffff;
+  --accent-text: var(--red-800);
+  --focus-ring: var(--red-700);
+
+  --scrim: rgb(20 20 21 / 0.44);
+  --shadow-float: 0 0 0 1px var(--edge), 0 16px 40px rgb(20 20 21 / 0.14);
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="dark"] {
+    --ink-secondary: rgb(243 241 236 / 0.88);
+    --ink-muted: rgb(243 241 236 / 0.68);
+    --border: #6c6c75;
+  }
+
+  [data-theme="light"] {
+    --ink-secondary: rgb(20 20 21 / 0.84);
+    --ink-muted: rgb(20 20 21 / 0.68);
+    --border: #868278;
+  }
+}

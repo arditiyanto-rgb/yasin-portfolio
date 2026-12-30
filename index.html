@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#111112" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eceae4" media="(prefers-color-scheme: light)" />
+    <title>Yasin — Commercial Cinematography, Color Direction &amp; Creative Systems</title>
+    <meta
+      name="description"
+      content="Portfolio of Yassin Arditiyanto (Yasin): commercial film direction, cinematography, color grading, and AI creative production pipelines."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      (function () {
+        var STORAGE_KEY = 'yasin-theme';
+        var theme = 'dark';
+        try {
+          var saved = window.localStorage.getItem(STORAGE_KEY);
+          if (saved === 'dark' || saved === 'light') {
+            theme = saved;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: light)').matches
+          ) {
+            theme = 'light';
+          }
+        } catch (_err) {
+          theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
