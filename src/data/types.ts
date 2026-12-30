@@ -50,6 +50,24 @@ export interface ShaderPreset {
   readonly saturation: number;
 }
 
+export interface OpticalParamSpec {
+  readonly key: 'paramA' | 'paramB' | 'paramC';
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly defaultValue: number;
+  readonly unit?: string;
+  readonly decimals?: number;
+}
+
+export interface OpticalBenchPreset {
+  readonly id: 'chromatic-glass' | 'anamorphic-halation' | 'liquid-aperture' | 'celluloid-grain';
+  readonly label: string;
+  readonly caption: string;
+  readonly params: readonly [OpticalParamSpec, OpticalParamSpec, OpticalParamSpec];
+}
+
 export interface ProjectVisualSpec {
   readonly palette: readonly string[];
   readonly primaryColor: string;
@@ -60,6 +78,7 @@ export interface ProjectVisualSpec {
   readonly aspectRatio: '16/9' | '4/3' | '3/2' | '21/9' | '4/5';
   readonly posterSrc?: string;
   readonly posterAlt: string;
+  readonly provenanceNote?: string;
 }
 
 export interface ProjectWork {
@@ -98,6 +117,8 @@ export interface BrandWorld {
   readonly description: string;
   readonly lightingKelvin: number;
   readonly lightingMood: string;
+  readonly plateSrc: string;
+  readonly plateAlt: string;
   readonly colorTokens: BrandColorTokens;
   readonly editorialPrinciples: readonly string[];
   readonly shaderPreset: ShaderPreset;
@@ -141,6 +162,7 @@ export interface TimelineEntry {
 export interface PortfolioData {
   readonly profile: PortfolioProfile;
   readonly heroPreset: ShaderPreset;
+  readonly opticalPresets: readonly OpticalBenchPreset[];
   readonly works: readonly ProjectWork[];
   readonly brandWorlds: readonly BrandWorld[];
   readonly pipeline: readonly PipelineStage[];
@@ -148,19 +170,53 @@ export interface PortfolioData {
   readonly timeline: readonly TimelineEntry[];
 }
 
+export interface HeroOpticalReadout {
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly ior: number;
+  readonly dragging: boolean;
+}
+
 export interface HeroShaderController {
   readonly backend: 'webgl2' | 'webgl' | '2d';
   setTheme(theme: ThemeMode): void;
   setPreset(preset: ShaderPreset): void;
   setReducedMotion(reduced: boolean): void;
+  nudge?(dx: number, dy: number): void;
+  onReadout?(listener: (readout: HeroOpticalReadout) => void): void;
   resize(): void;
   destroy(): void;
+}
+
+export interface GradeLookAdjustments {
+  readonly temperatureOffset: number;
+  readonly halation: number;
+  readonly grain: number;
+  readonly intensity: number;
+}
+
+export interface ToneCurvePoints {
+  readonly shadow: number;
+  readonly highlight: number;
 }
 
 export interface GradeLabController {
   readonly backend: 'webgl2' | 'webgl' | '2d';
   setBrandWorld(world: BrandWorld): void;
   setSplit(ratio: number): void;
+  setTheme(theme: ThemeMode): void;
+  setReducedMotion(reduced: boolean): void;
+  setAdjustments?(adj: Partial<GradeLookAdjustments>): void;
+  setCurvePoints?(curve: ToneCurvePoints): void;
+  onHistogram?(listener: (bins: readonly number[]) => void): void;
+  resize(): void;
+  destroy(): void;
+}
+
+export interface OpticalBenchController {
+  readonly backend: 'webgl2' | 'webgl' | '2d';
+  setPreset(presetId: OpticalBenchPreset['id']): void;
+  setParams(params: { paramA: number; paramB: number; paramC: number }): void;
   setTheme(theme: ThemeMode): void;
   setReducedMotion(reduced: boolean): void;
   resize(): void;
@@ -177,15 +233,26 @@ export interface ModalController {
 export interface SectionCallbacks {
   onToggleTheme(): void;
   onSelectWorkView(mode: WorkViewMode): void;
+  onSelectWorkFilter(category: string): void;
   onSelectBrandWorld(brandId: string): void;
   onOpenProject(projectId: string, triggerEl: HTMLElement | null): void;
   onGradeSplitChange(ratio: number): void;
+  onGradeAdjustChange(adj: Partial<GradeLookAdjustments>): void;
+  onGradeCurveChange(curve: ToneCurvePoints): void;
+  onSelectOpticalPreset(presetId: OpticalBenchPreset['id']): void;
+  onOpticalParamChange(key: 'paramA' | 'paramB' | 'paramC', value: number): void;
+  onCopyEmail(): void;
 }
 
 export interface AppState {
   theme: ThemeMode;
   workView: WorkViewMode;
+  workFilter: string;
   activeBrandId: string;
   gradeSplit: number;
+  gradeAdjustments: GradeLookAdjustments;
+  gradeCurve: ToneCurvePoints;
+  activeOpticalPresetId: OpticalBenchPreset['id'];
+  opticalParams: { paramA: number; paramB: number; paramC: number };
   reducedMotion: boolean;
 }

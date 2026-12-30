@@ -1,118 +1,178 @@
 /*
- * Core Design Tokens — Obsidian Darkroom (dark) & Archival Drafting Stock (light).
- * Wave 2 style builder refines typography, scale, and motion curves from Wave 1 research.
+ * Design tokens — Obsidian Darkroom (dark) & Warm Archival Paper (light).
+ * Inspired by bleed.build's print-press & darkroom instrument grammar:
+ * near-neutral matte surfaces, razor-crisp 1px hairlines, one Blood Red accent,
+ * metric-matched variable typography, and zero glass blur or glow bloat.
  */
 
+/* Metric-matched fallback for Inter 4.001 (upm 2048, ascender 1984, descender -494, lineGap 0) */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 107.29%;
+  ascent-override: 90.29%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
 :root {
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
-  --font-features: "calt" 1, "kern" 1;
+  /* Blood red primitive ramp (OKLCH source, sRGB hex shipped) */
+  --red-50: #fff4f4;   /* oklch(0.975 0.012 17) */
+  --red-100: #ffe5e6;  /* oklch(0.945 0.030 17) */
+  --red-200: #ffcbcb;  /* oklch(0.890 0.062 18) */
+  --red-300: #ffa4a2;  /* oklch(0.810 0.110 21) */
+  --red-400: #fb7b78;  /* oklch(0.730 0.158 23) */
+  --red-500: #f54748;  /* oklch(0.650 0.210 25) */
+  --red-600: #e12631;  /* oklch(0.587 0.218 25) */
+  --red-700: #d31b29;  /* oklch(0.555 0.213 25) */
+  --red-800: #b71824;  /* oklch(0.500 0.190 25) */
+  --red-900: #94151f;  /* oklch(0.430 0.160 24) */
+  --red-950: #621418;  /* oklch(0.330 0.110 23) */
 
-  --red-400: #fb7b78;
-  --red-600: #e12631;
-  --red-700: #d31b29;
-  --red-800: #b71824;
+  /* Typography */
+  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-features: 'calt' 1, 'kern' 1;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 72px;
-  --space-9: 104px;
+  /* Layout & architectural rhythm */
+  --gutter: clamp(20px, 2.22vw, 32px);
+  --max: 1440px;
+  --sec-gap: clamp(96px, 12vw, 184px);
+  --topbar-h: 56px;
 
+  /* Trimmed radii (zero soft pill bloat) */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-full: 9999px;
 
-  --container-max: 1280px;
-  --topbar-h: 56px;
-
+  /* Stacking layers */
   --z-base: 1;
+  --z-stage: 10;
   --z-nav: 40;
   --z-modal: 200;
+  --z-skip: 999;
 
-  --spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 140ms;
+  /* Motion — 21-stop spring & critically damped settle */
+  --spring: linear(
+    0, 0.012, 0.046, 0.1, 0.172, 0.258, 0.354, 0.456, 0.56, 0.662, 0.758,
+    0.844, 0.918, 0.978, 1.022, 1.048, 1.056, 1.05, 1.036, 1.018, 1
+  );
+  --spring-damped: linear(
+    0, 0.0788 5%, 0.2362 10%, 0.4032 15%, 0.5513 20%, 0.6715 25%,
+    0.7644 30%, 0.8336 35%, 0.884 40%, 0.92 45%, 0.9453 50%,
+    0.963 55%, 0.9753 60%, 0.9836 65%, 0.9893 70%, 0.9932 75%,
+    0.9958 80%, 0.9975 85%, 0.9987 90%, 0.9995 95%, 1
+  );
+  --dur-fast: 150ms;
   --dur-mid: 280ms;
+  --dur-spring: 420ms;
 
+  /* Dynamic brand-world accents updated by Grade Lab */
   --brand-primary: var(--red-600);
   --brand-accent: #9aa4b2;
-  --brand-canvas: #0e0f12;
+  --brand-canvas: #0c0c0d;
 }
 
+/* ================================================================== Dark (Default) */
 :root,
-[data-theme="dark"] {
+html[data-theme='dark'],
+[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg-canvas: #111112;
-  --bg-sunken: #141416;
-  --bg-surface: #18181a;
-  --bg-surface-2: #222226;
-  --bg-hover: #27272c;
-  --bg-wash: rgb(243 241 236 / 0.05);
+  --bg: #0c0c0d;
+  --bg-elev: #121213;
+  --bg-subtle: #18181a;
+  --bg-hover: #202023;
 
-  --ink-primary: #f3f1ec;
-  --ink-secondary: rgb(243 241 236 / 0.72);
-  --ink-muted: rgb(243 241 236 / 0.48);
+  --ink: #f3efe6;
+  --ink-2: rgba(243, 239, 230, 0.72);
+  --ink-dim: rgba(243, 239, 230, 0.52);
+  --ink-faint: rgba(243, 239, 230, 0.34);
 
-  --hairline: rgb(243 241 236 / 0.11);
-  --border: #2f2f34;
-  --edge: #3c3c42;
+  --line: rgba(243, 239, 230, 0.12);
+  --line-strong: rgba(243, 239, 230, 0.24);
 
-  --accent: var(--red-600);
-  --accent-hover: #cb1c29;
+  --accent: #e12631;
+  --accent-hover: #f0323d;
+  --accent-press: #b81522;
   --accent-ink: #ffffff;
-  --accent-text: var(--red-400);
-  --focus-ring: var(--red-400);
+  --accent-text: #fb7b78;
+  --focus: #fb7b78;
 
-  --scrim: rgb(0 0 0 / 0.68);
-  --shadow-float: 0 0 0 1px var(--edge), 0 16px 40px rgb(0 0 0 / 0.45);
+  --crop: rgba(243, 239, 230, 0.28);
+  --scrim: rgba(6, 6, 7, 0.76);
+
+  /* Compatibility aliases */
+  --bg-canvas: var(--bg);
+  --ink-primary: var(--ink);
+  --ink-secondary: var(--ink-2);
+  --ink-muted: var(--ink-dim);
+  --hairline: var(--line);
+  --focus-ring: var(--focus);
 }
 
-[data-theme="light"] {
+/* ================================================================== Light */
+html[data-theme='light'],
+[data-theme='light'] {
   color-scheme: light;
 
-  --bg-canvas: #eceae4;
-  --bg-sunken: #f3f1ec;
-  --bg-surface: #fbfaf7;
-  --bg-surface-2: #efede7;
-  --bg-hover: #e5e2da;
-  --bg-wash: rgb(20 20 21 / 0.04);
+  --bg: #f6f5f2;
+  --bg-elev: #ffffff;
+  --bg-subtle: #edeae3;
+  --bg-hover: #e4e0d7;
 
-  --ink-primary: #141415;
-  --ink-secondary: rgb(20 20 21 / 0.72);
-  --ink-muted: rgb(20 20 21 / 0.54);
+  --ink: #121213;
+  --ink-2: rgba(18, 18, 19, 0.74);
+  --ink-dim: rgba(18, 18, 19, 0.58);
+  --ink-faint: rgba(18, 18, 19, 0.36);
 
-  --hairline: rgb(20 20 21 / 0.12);
-  --border: #d8d5cc;
-  --edge: #c9c5ba;
+  --line: rgba(18, 18, 19, 0.12);
+  --line-strong: rgba(18, 18, 19, 0.24);
 
-  --accent: var(--red-700);
-  --accent-hover: #b71824;
+  --accent: #d31b29;
+  --accent-hover: #b81522;
+  --accent-press: #94151f;
   --accent-ink: #ffffff;
-  --accent-text: var(--red-800);
-  --focus-ring: var(--red-700);
+  --accent-text: #b71824;
+  --focus: #d31b29;
 
-  --scrim: rgb(20 20 21 / 0.44);
-  --shadow-float: 0 0 0 1px var(--edge), 0 16px 40px rgb(20 20 21 / 0.14);
+  --crop: rgba(18, 18, 19, 0.28);
+  --scrim: rgba(18, 18, 19, 0.42);
+
+  /* Compatibility aliases */
+  --bg-canvas: var(--bg);
+  --ink-primary: var(--ink);
+  --ink-secondary: var(--ink-2);
+  --ink-muted: var(--ink-dim);
+  --hairline: var(--line);
+  --focus-ring: var(--focus);
 }
 
 @media (prefers-contrast: more) {
   :root,
-  [data-theme="dark"] {
-    --ink-secondary: rgb(243 241 236 / 0.88);
-    --ink-muted: rgb(243 241 236 / 0.68);
-    --border: #6c6c75;
+  html[data-theme='dark'],
+  [data-theme='dark'] {
+    --ink-2: rgba(243, 239, 230, 0.88);
+    --ink-dim: rgba(243, 239, 230, 0.72);
+    --ink-faint: rgba(243, 239, 230, 0.56);
+    --line: rgba(243, 239, 230, 0.28);
+    --line-strong: rgba(243, 239, 230, 0.48);
+    --crop: rgba(243, 239, 230, 0.54);
   }
 
-  [data-theme="light"] {
-    --ink-secondary: rgb(20 20 21 / 0.84);
-    --ink-muted: rgb(20 20 21 / 0.68);
-    --border: #868278;
+  html[data-theme='light'],
+  [data-theme='light'] {
+    --ink-2: rgba(18, 18, 19, 0.88);
+    --ink-dim: rgba(18, 18, 19, 0.74);
+    --ink-faint: rgba(18, 18, 19, 0.58);
+    --line: rgba(18, 18, 19, 0.28);
+    --line-strong: rgba(18, 18, 19, 0.48);
+    --crop: rgba(18, 18, 19, 0.54);
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --sec-gap: clamp(72px, 11vw, 112px);
   }
 }

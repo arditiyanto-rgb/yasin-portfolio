@@ -4,14 +4,87 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#111112" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#eceae4" media="(prefers-color-scheme: light)" />
-    <title>Yasin — Commercial Cinematography, Color Direction &amp; Creative Systems</title>
+    <meta name="theme-color" content="#0c0c0d" />
+    <title>Yasin | Commercial Film, Color and Creative Systems</title>
     <meta
       name="description"
-      content="Portfolio of Yassin Arditiyanto (Yasin): commercial film direction, cinematography, color grading, and AI creative production pipelines."
+      content="Portfolio of Muhammad Yassin Arditiyanto (Yasin): commercial film direction, cinematography, color grading in DaVinci Resolve, and local AI production pipelines across six consumer brands."
     />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yasin" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Yasin | Commercial Film, Color and Creative Systems" />
+    <meta
+      property="og:description"
+      content="Commercial film direction, lighting and color grading systems, and local video production automation across six consumer brands."
+    />
+    <meta property="og:url" content="https://arditiyanto-rgb.github.io/yasin-portfolio/" />
+    <meta
+      property="og:image"
+      content="https://arditiyanto-rgb.github.io/yasin-portfolio/plates/plate-breville.webp"
+    />
+    <meta
+      property="og:image:alt"
+      content="Warm 4600K commercial kitchen lighting study frame from Yasin's portfolio."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Yasin | Commercial Film, Color and Creative Systems" />
+    <meta
+      name="twitter:description"
+      content="Commercial film direction, lighting and color grading systems, and local video production automation across six consumer brands."
+    />
+    <meta
+      name="twitter:image"
+      content="https://arditiyanto-rgb.github.io/yasin-portfolio/plates/plate-breville.webp"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" sizes="any" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link
+      rel="preload"
+      href="./fonts/InterVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      @font-face {
+        font-family: 'Inter Variable';
+        src: url('./fonts/InterVariable.woff2') format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        src: url('./fonts/JetBrainsMono-Variable.woff2') format('woff2');
+        font-weight: 100 800;
+        font-style: normal;
+        font-display: swap;
+      }
+    </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Muhammad Yassin Arditiyanto",
+        "alternateName": "Yasin",
+        "jobTitle": "Videographer Supervisor and Creative Systems Builder",
+        "url": "https://arditiyanto-rgb.github.io/yasin-portfolio/",
+        "sameAs": ["https://github.com/arditiyanto-rgb"],
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Greater Jakarta",
+          "addressCountry": "ID"
+        },
+        "knowsAbout": [
+          "Commercial Film Direction",
+          "Cinematography",
+          "Color Grading",
+          "DaVinci Resolve",
+          "Video Production Automation"
+        ]
+      }
+    </script>
     <script>
       (function () {
         var STORAGE_KEY = 'yasin-theme';
@@ -20,16 +93,15 @@
           var saved = window.localStorage.getItem(STORAGE_KEY);
           if (saved === 'dark' || saved === 'light') {
             theme = saved;
-          } else if (
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: light)').matches
-          ) {
-            theme = 'light';
           }
         } catch (_err) {
           theme = 'dark';
         }
         document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'light' ? '#f6f5f2' : '#0c0c0d');
+        }
       })();
     </script>
   </head>
