@@ -138,30 +138,32 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* ================================================================== Works Editorial Rhythm */
+.sec-head--works {
+  margin-bottom: clamp(18px, 2.2vw, 26px);
+  gap: 14px 28px;
+}
+
+.works-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 20px;
+  min-width: 0;
+}
+
+/* ================================================================== Works Compact Split Cinema Stage */
 .works-visual {
   display: flex;
   flex-direction: column;
-  gap: clamp(44px, 5.5vw, 76px);
+  gap: 18px;
 }
 
-.works-asymmetric {
+.works-split-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  gap: clamp(28px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.85fr);
+  gap: 28px;
   align-items: start;
-}
-
-.works-asymmetric > :nth-child(2) {
-  margin-top: clamp(24px, 4vw, 60px);
-}
-
-.works-editorial-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(32px, 4.2vw, 60px) clamp(28px, 4vw, 56px);
-  padding-top: clamp(28px, 3.6vw, 44px);
-  border-top: 1px solid var(--line);
 }
 
 /* ================================================================== Featured Study Split */
@@ -246,16 +248,19 @@
   }
 }
 
-@media (max-width: 900px) {
-  .works-asymmetric {
+@media (max-width: 959px) {
+  .works-split-stage {
     grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+    gap: 20px;
   }
 
-  .works-asymmetric > :nth-child(2) {
-    margin-top: 0;
+  .works-toolbar {
+    width: 100%;
+    justify-content: space-between;
   }
+}
 
+@media (max-width: 900px) {
   .study-grid,
   .career-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -268,7 +273,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .works-editorial-grid,
   .lab-dock,
   .bench-dock,
   .pipeline-grid {

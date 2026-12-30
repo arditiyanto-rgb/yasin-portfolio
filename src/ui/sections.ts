@@ -9,6 +9,7 @@ import type {
   ProjectWork,
   SectionCallbacks,
   ThemeMode,
+  TimelineEntry,
   WorkViewMode,
 } from '../data/types.ts';
 
@@ -35,6 +36,18 @@ const CROP_MARKS = `
   <span class="crop-mark crop-mark--tr" aria-hidden="true"></span>
   <span class="crop-mark crop-mark--bl" aria-hidden="true"></span>
   <span class="crop-mark crop-mark--br" aria-hidden="true"></span>
+`;
+
+const PLAY_ICON_SVG = `
+  <svg class="play-icon" viewBox="0 0 14 14" aria-hidden="true">
+    <polygon points="3,1.5 12.5,7 3,12.5" fill="currentColor" />
+  </svg>
+`;
+
+const EXT_ICON_SVG = `
+  <svg class="ext-icon" viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M4.5 3.5H10.5V9.5M10.2 3.8L3.5 10.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" />
+  </svg>
 `;
 
 const WORK_FILTERS: readonly { id: string; label: string }[] = [
@@ -92,7 +105,7 @@ function isSystemsWork(work: ProjectWork): boolean {
   return /system|pipeline|automation|engineering|tooling/.test(hay);
 }
 
-function matchesWorkFilter(work: ProjectWork, filter: string): boolean {
+export function matchesWorkFilter(work: ProjectWork, filter: string): boolean {
   if (filter === 'all') return true;
   const cat = work.category.toLowerCase();
   if (filter === 'systems') return cat.includes('system') || isSystemsWork(work);
@@ -114,154 +127,227 @@ function formatOpticalParam(spec: OpticalParamSpec, value: number): string {
   return spec.unit ? `${formatted}${spec.unit}` : formatted;
 }
 
-function renderPlateImg(work: ProjectWork, priority: 'high' | 'lazy'): string {
-  if (!work.visualSpec.posterSrc) {
-    return `<div class="work-plate-fallback"><span>${esc(work.brand)} · ${work.visualSpec.lightingKelvin}K</span></div>`;
+function resolveEarlierSpan(entries: readonly TimelineEntry[]): string {
+  const years: number[] = [];
+  for (const entry of entries) {
+    const matches = entry.period.match(/\b(19|20)\d{2}\b/g);
+    if (!matches) continue;
+    for (const m of matches) {
+      years.push(Number.parseInt(m, 10));
+    }
   }
-  const loadAttr = priority === 'high' ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<img
-    class="work-plate"
-    src="${esc(work.visualSpec.posterSrc)}"
-    alt="${esc(work.visualSpec.posterAlt)}"
-    ${loadAttr}
-    decoding="async"
-  />`;
+  if (years.length === 0) {
+    return `${entries.length} earlier roles`;
+  }
+  const minYear = Math.min(...years);
+  const maxYear = Math.max(...years);
+  return minYear === maxYear ? `${minYear}` : `${minYear} to ${maxYear}`;
 }
 
-function renderFeaturedWorkCard(work: ProjectWork): string {
+function renderJumpOptionsHtml(works: readonly ProjectWork[], activeId: string): string {
+  return works
+    .map((work) => {
+      const selected = work.id === activeId ? ' selected' : '';
+      return `<option value="${esc(work.id)}"${selected}>${esc(work.brand)} · ${esc(work.title)}</option>`;
+    })
+    .join('');
+}
+
+function renderStagePreviewHtml(work: ProjectWork): string {
+  const isFilm = Boolean(work.youtubeId);
+  const plateHtml = work.visualSpec.posterSrc
+    ? `<img
+        class="work-stage-frame__img"
+        src="${esc(work.visualSpec.posterSrc)}"
+        alt="${esc(work.visualSpec.posterAlt)}"
+        fetchpriority="high"
+        decoding="async"
+      />`
+    : `<div class="work-plate-fallback"><span>${esc(work.brand)} · ${work.visualSpec.lightingKelvin}K</span></div>`;
+
+  const tagHtml = isFilm
+    ? `<span class="work-stage-tag work-stage-tag--film"><span class="work-stage-tag__dot" aria-hidden="true"></span>YouTube Film</span>`
+    : `<span class="work-stage-tag">Lighting Study</span>`;
+
+  const playCueHtml = isFilm
+    ? `<span class="work-stage-playcue" aria-hidden="true">${PLAY_ICON_SVG}<span>Play commercial</span></span>`
+    : '';
+
+  const youtubeLinkHtml = work.videoUrl
+    ? `<a
+        class="work-ext-link"
+        href="${esc(work.videoUrl)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>Watch on YouTube</span>
+        ${EXT_ICON_SVG}
+      </a>`
+    : '';
+
   return `
-    <article class="work-feature crop-frame" data-project-id="${esc(work.id)}">
+    <div
+      class="work-stage-frame crop-frame"
+      style="background-color:${esc(work.visualSpec.primaryColor)}"
+    >
       ${CROP_MARKS}
       <button
         type="button"
-        class="work-card__btn"
+        class="work-stage-frame__trigger"
         data-project-open="${esc(work.id)}"
         aria-label="Open case study: ${esc(work.title)}"
       >
-        <div
-          class="work-feature__media"
-          style="background-color:${esc(work.visualSpec.primaryColor)}"
-        >
-          ${renderPlateImg(work, 'high')}
-        </div>
-        <div class="work-feature__caption">
-          <div class="work-meta">
-            <span>${esc(work.brand)}</span>
-            <span>${esc(work.category)}</span>
-            <span class="tabular">${esc(work.year)}</span>
-            <span class="tabular">${work.visualSpec.lightingKelvin}K</span>
-          </div>
-          <div class="work-feature__row">
-            <div>
-              <h3 class="work-title">${esc(work.title)}</h3>
-              <p class="work-summary">${esc(work.summary)}</p>
-            </div>
-            <span class="work-open-link">Open case study</span>
-          </div>
-        </div>
+        ${plateHtml}
+        ${tagHtml}
+        ${playCueHtml}
       </button>
-    </article>
+    </div>
+
+    <div class="work-stage-info">
+      <div class="work-meta">
+        <span>${esc(work.brand)}</span>
+        <span class="tabular">${esc(work.year)}</span>
+        <span class="tabular">${work.visualSpec.lightingKelvin}K</span>
+        <span>${esc(work.role)}</span>
+      </div>
+      <h3 class="work-stage-title">${esc(work.title)}</h3>
+      <p class="work-stage-summary">${esc(work.summary)}</p>
+      <div class="work-stage-actions">
+        <button
+          type="button"
+          class="work-open-link"
+          data-project-open="${esc(work.id)}"
+        >
+          Open case study
+        </button>
+        ${youtubeLinkHtml}
+      </div>
+    </div>
   `;
 }
 
-function renderEditorialWorkCard(work: ProjectWork, variant: 'lead' | 'offset' | 'standard'): string {
-  const variantClass =
-    variant === 'lead'
-      ? ' work-card--lead'
-      : variant === 'offset'
-        ? ' work-card--offset'
+function renderWorkRailRowsHtml(works: readonly ProjectWork[], activeId: string): string {
+  return works
+    .map((work) => {
+      const isActive = work.id === activeId;
+      const filmTag = work.youtubeId
+        ? `<span class="work-rail-row__tag">Film</span>`
         : '';
-
-  return `
-    <article class="work-card${variantClass}" data-project-id="${esc(work.id)}">
-      <button
-        type="button"
-        class="work-card__btn"
-        data-project-open="${esc(work.id)}"
-        aria-label="Open case study: ${esc(work.title)}"
-      >
+      return `
         <div
-          class="work-card__media"
-          style="background-color:${esc(work.visualSpec.primaryColor)}"
+          class="work-rail-row"
+          role="listitem"
+          data-project-row="${esc(work.id)}"
+          data-active="${isActive ? 'true' : 'false'}"
         >
-          ${renderPlateImg(work, 'lazy')}
+          <button
+            type="button"
+            class="work-rail-row__select"
+            data-project-select="${esc(work.id)}"
+            aria-current="${isActive ? 'true' : 'false'}"
+          >
+            <span class="work-rail-row__year tabular">${esc(work.year)}</span>
+            <span class="work-rail-row__main">
+              <span class="work-rail-row__title">${esc(work.title)}</span>
+              <span class="work-rail-row__brand">${esc(work.brand)}</span>
+            </span>
+            ${filmTag}
+          </button>
+          <button
+            type="button"
+            class="work-rail-row__open"
+            data-project-open="${esc(work.id)}"
+            aria-label="Open case study: ${esc(work.title)}"
+          >
+            Open
+          </button>
         </div>
-        <div class="work-card__body">
-          <div class="work-meta">
-            <span>${esc(work.brand)}</span>
-            <span class="tabular">${esc(work.year)}</span>
-            <span class="tabular">${work.visualSpec.lightingKelvin}K</span>
-          </div>
-          <h3 class="work-title">${esc(work.title)}</h3>
-          <p class="work-summary">${esc(work.summary)}</p>
-          <span class="work-open-link">Open case study</span>
-        </div>
-      </button>
-    </article>
-  `;
+      `;
+    })
+    .join('');
 }
 
-function renderVisualWorksHtml(works: readonly ProjectWork[]): string {
+function renderVisualWorksHtml(works: readonly ProjectWork[], activeId: string): string {
   if (works.length === 0) {
     return `<p class="plate-note">No projects match this filter.</p>`;
   }
 
-  const first = works[0];
-  const pair = works.slice(1, 3);
-  const rest = works.slice(3);
+  const activeWork = works.find((item) => item.id === activeId) ?? works[0];
+  if (!activeWork) {
+    return `<p class="plate-note">No projects match this filter.</p>`;
+  }
 
-  const featureHtml = first ? renderFeaturedWorkCard(first) : '';
-
-  const asymmetricHtml =
-    pair.length > 0
-      ? `<div class="works-asymmetric">
-          ${pair
-            .map((work, idx) => renderEditorialWorkCard(work, idx === 0 ? 'lead' : 'offset'))
-            .join('')}
-        </div>`
-      : '';
-
-  const gridHtml =
-    rest.length > 0
-      ? `<div class="works-editorial-grid">
-          ${rest.map((work) => renderEditorialWorkCard(work, 'standard')).join('')}
-        </div>`
-      : '';
+  const filmCount = works.filter((item) => Boolean(item.youtubeId)).length;
+  const railMeta =
+    filmCount > 0
+      ? `${works.length} works · ${filmCount} published`
+      : `${works.length} ${works.length === 1 ? 'work' : 'works'}`;
 
   return `
-    ${featureHtml}
-    ${asymmetricHtml}
-    ${gridHtml}
-    <p class="plate-note">
-      Lighting and grade study plates. Original studio references matched to each brand visual specification.
+    <div class="works-split-stage">
+      <div class="work-stage-preview" data-work-stage-preview="true" data-active-project="${esc(activeWork.id)}">
+        ${renderStagePreviewHtml(activeWork)}
+      </div>
+
+      <div class="work-stage-rail" aria-label="Project list">
+        <div class="work-rail-head">
+          <span>Project ledger</span>
+          <span class="tabular">${esc(railMeta)}</span>
+        </div>
+        <div class="work-rail-list" role="list" data-work-rail-list="true">
+          ${renderWorkRailRowsHtml(works, activeWork.id)}
+        </div>
+      </div>
+    </div>
+    <p class="plate-note work-stage-note">
+      Published YouTube commercials play in the case study modal. Client-restricted shoots use calibrated studio lighting plates.
     </p>
   `;
 }
 
-function renderIndexWorksHtml(works: readonly ProjectWork[]): string {
+function renderIndexWorksHtml(works: readonly ProjectWork[], activeId: string): string {
   const rowsHtml = works
-    .map(
-      (work) => `
-      <tr class="index-row" data-project-id="${esc(work.id)}">
-        <td class="index-cell index-cell--year tabular">${esc(work.year)}</td>
-        <td class="index-cell index-cell--brand">${esc(work.brand)}</td>
-        <td class="index-cell index-cell--title">${esc(work.title)}</td>
-        <td class="index-cell index-cell--discipline">${esc(work.category)}</td>
-        <td class="index-cell index-cell--kelvin tabular">${work.visualSpec.lightingKelvin}K</td>
-        <td class="index-cell index-cell--role">${esc(work.role)}</td>
-        <td class="index-cell index-cell--action">
-          <button
-            type="button"
-            class="index-row__btn"
-            data-project-open="${esc(work.id)}"
-            aria-label="View case study: ${esc(work.title)}"
+    .map((work) => {
+      const isActive = work.id === activeId;
+      const watchHtml = work.videoUrl
+        ? `<a
+            class="index-row__link"
+            href="${esc(work.videoUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Watch ${esc(work.title)} on YouTube"
           >
-            View
-          </button>
-        </td>
-      </tr>
-    `,
-    )
+            Watch
+          </a>`
+        : '';
+
+      return `
+        <tr
+          class="index-row"
+          data-project-id="${esc(work.id)}"
+          data-active="${isActive ? 'true' : 'false'}"
+        >
+          <td class="index-cell index-cell--year tabular">${esc(work.year)}</td>
+          <td class="index-cell index-cell--brand">${esc(work.brand)}</td>
+          <td class="index-cell index-cell--title">${esc(work.title)}</td>
+          <td class="index-cell index-cell--discipline">${esc(work.category)}</td>
+          <td class="index-cell index-cell--kelvin tabular">${work.visualSpec.lightingKelvin}K</td>
+          <td class="index-cell index-cell--action">
+            <div class="index-actions">
+              ${watchHtml}
+              <button
+                type="button"
+                class="index-row__btn"
+                data-project-open="${esc(work.id)}"
+                aria-label="View case study: ${esc(work.title)}"
+              >
+                View
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
     .join('');
 
   return `
@@ -274,8 +360,7 @@ function renderIndexWorksHtml(works: readonly ProjectWork[]): string {
             <th scope="col">Title</th>
             <th scope="col">Discipline</th>
             <th scope="col">Kelvin</th>
-            <th scope="col">Role</th>
-            <th scope="col"><span class="sr-only">Action</span></th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -283,8 +368,8 @@ function renderIndexWorksHtml(works: readonly ProjectWork[]): string {
         </tbody>
       </table>
     </div>
-    <p class="plate-note">
-      Lighting and grade study plates represent client-restricted shoots until public stills are cleared.
+    <p class="plate-note work-stage-note">
+      Published commercial films open directly on YouTube or play inside each case study. Client-restricted shoots show calibrated lighting study plates.
     </p>
   `;
 }
@@ -318,6 +403,26 @@ function renderBrandPanelHtml(world: BrandWorld): string {
   `;
 }
 
+function renderTimelineEntryHtml(entry: TimelineEntry): string {
+  return `
+    <article class="timeline-item">
+      <div class="timeline-period tabular">${esc(entry.period)}</div>
+      <div class="timeline-body">
+        <h3 class="timeline-role">${esc(entry.role)}</h3>
+        <p class="timeline-org">${esc(entry.organization)}${entry.location ? ` · ${esc(entry.location)}` : ''}</p>
+        <p class="timeline-summary">${esc(entry.summary)}</p>
+        ${
+          entry.highlights.length > 0
+            ? `<ul class="timeline-highlights">
+                ${entry.highlights.map((line) => `<li>${esc(line)}</li>`).join('')}
+              </ul>`
+            : ''
+        }
+      </div>
+    </article>
+  `;
+}
+
 export interface RenderedApp {
   readonly heroCanvas: HTMLCanvasElement;
   readonly gradeCanvas: HTMLCanvasElement;
@@ -325,7 +430,8 @@ export interface RenderedApp {
   readonly toneCurveHost: HTMLElement;
   updateTheme(theme: ThemeMode): void;
   updateWorkView(mode: WorkViewMode): void;
-  updateWorkFilter(category: string): void;
+  updateWorkFilter(category: string, activeProjectId?: string): void;
+  updateActiveProject(projectId: string): void;
   updateBrandWorld(world: BrandWorld): void;
   updateGradeSplit(ratio: number): void;
   updateGradeAdjustments(adj: GradeLookAdjustments): void;
@@ -372,6 +478,11 @@ export function renderPortfolioApp(
   let currentGradeSplit = clamp(initialState.gradeSplit, 0.05, 0.95);
 
   const initialFilteredWorks = data.works.filter((work) => matchesWorkFilter(work, currentFilter));
+  let currentActiveProjectId =
+    initialFilteredWorks.find((work) => work.id === initialState.activeProjectId)?.id ??
+    initialFilteredWorks[0]?.id ??
+    data.works[0]?.id ??
+    '';
 
   const metricsHtml = data.profile.metrics
     .map(
@@ -386,6 +497,7 @@ export function renderPortfolioApp(
 
   const filterButtonsHtml = WORK_FILTERS.map((item) => {
     const active = item.id === currentFilter;
+    const count = data.works.filter((work) => matchesWorkFilter(work, item.id)).length;
     return `
       <button
         type="button"
@@ -394,7 +506,8 @@ export function renderPortfolioApp(
         aria-pressed="${active ? 'true' : 'false'}"
         data-active="${active ? 'true' : 'false'}"
       >
-        ${esc(item.label)}
+        <span>${esc(item.label)}</span>
+        <span class="filter-count tabular">(${count})</span>
       </button>
     `;
   }).join('');
@@ -505,27 +618,82 @@ export function renderPortfolioApp(
     )
     .join('');
 
-  const timelineHtml = data.timeline
-    .map(
-      (entry) => `
-      <article class="timeline-item">
-        <div class="timeline-period tabular">${esc(entry.period)}</div>
-        <div class="timeline-body">
-          <h3 class="timeline-role">${esc(entry.role)}</h3>
-          <p class="timeline-org">${esc(entry.organization)}${entry.location ? ` · ${esc(entry.location)}` : ''}</p>
-          <p class="timeline-summary">${esc(entry.summary)}</p>
-          ${
-            entry.highlights.length > 0
-              ? `<ul class="timeline-highlights">
-                  ${entry.highlights.map((line) => `<li>${esc(line)}</li>`).join('')}
-                </ul>`
-              : ''
-          }
+  const primaryTimeline = data.timeline.slice(0, 3);
+  const earlierTimeline = data.timeline.slice(3);
+  const earlierSpan = resolveEarlierSpan(earlierTimeline);
+
+  const primaryTimelineHtml = primaryTimeline.map(renderTimelineEntryHtml).join('');
+  const earlierTimelineHtml =
+    earlierTimeline.length > 0
+      ? `
+        <div class="timeline-toggle-wrap">
+          <button
+            type="button"
+            class="timeline-toggle"
+            data-timeline-toggle="true"
+            aria-expanded="false"
+            aria-controls="earlier-timeline"
+          >
+            <span class="timeline-toggle__label" data-timeline-toggle-label="true">
+              Show earlier experience (${esc(earlierSpan)})
+            </span>
+            <span class="timeline-toggle__cue tabular" data-timeline-toggle-cue="true" aria-hidden="true">+</span>
+          </button>
+          <div id="earlier-timeline" class="timeline-earlier" data-timeline-earlier="true" hidden>
+            ${earlierTimeline.map(renderTimelineEntryHtml).join('')}
+          </div>
         </div>
-      </article>
+      `
+      : '';
+
+  const verifiedSocials = data.profile.socials.filter(
+    (item) => item.status === 'verified' && Boolean(item.url) && item.id !== 'email',
+  );
+  const socialLinksHtml = (
+    verifiedSocials.length > 0
+      ? verifiedSocials
+      : [
+          {
+            id: 'github',
+            label: 'GitHub',
+            url: data.profile.github,
+            handle: data.profile.github.replace('https://github.com/', '@'),
+          },
+        ]
+  )
+    .map(
+      (link) => `
+      <a
+        class="link-quiet contact-social-link"
+        href="${esc(link.url ?? '')}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>${esc(link.label)}${link.handle ? ` (${esc(link.handle)})` : ''}</span>
+        ${EXT_ICON_SVG}
+      </a>
     `,
     )
     .join('');
+
+  const portraitHtml = data.profile.portraitSrc
+    ? `
+      <figure class="portrait-frame crop-frame">
+        ${CROP_MARKS}
+        <img
+          class="portrait-frame__img"
+          src="${esc(data.profile.portraitSrc)}"
+          alt="${esc(data.profile.portraitAlt ?? `Studio portrait of ${data.profile.fullName}`)}"
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    `
+    : '';
+
+  const educationHtml = data.profile.education
+    ? `<p class="contact-block__edu">${esc(data.profile.education)}</p>`
+    : '';
 
   const systemsPlateSrc = systemsWork.visualSpec.posterSrc ?? './plates/plate-systems.webp';
   const studySpecs: readonly { label: string; value: string }[] = [
@@ -635,7 +803,7 @@ export function renderPortfolioApp(
       </section>
 
       <section id="works" class="sec sec-works" aria-labelledby="works-heading">
-        <div class="sec-head">
+        <div class="sec-head sec-head--works">
           <div class="sec-head__left">
             <h2 id="works-heading" class="sec-title">Selected works</h2>
             <div class="word-switch" role="group" aria-label="Work display mode">
@@ -660,8 +828,22 @@ export function renderPortfolioApp(
             </div>
           </div>
 
-          <div class="filter-bar" role="group" aria-label="Filter projects by discipline">
-            ${filterButtonsHtml}
+          <div class="works-toolbar">
+            <div class="filter-bar" role="group" aria-label="Filter projects by discipline">
+              ${filterButtonsHtml}
+            </div>
+            <div class="work-jump-wrap">
+              <select
+                class="work-jump-select"
+                data-work-jump="true"
+                aria-label="Jump to project"
+              >
+                ${renderJumpOptionsHtml(initialFilteredWorks, currentActiveProjectId)}
+              </select>
+              <svg class="work-jump-chevron" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2.5 4.25L6 7.75L9.5 4.25" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square" />
+              </svg>
+            </div>
           </div>
         </div>
 
@@ -672,10 +854,10 @@ export function renderPortfolioApp(
           data-view="${currentWorkView}"
         >
           <div class="works-visual" ${currentWorkView === 'visual' ? '' : 'hidden'}>
-            ${renderVisualWorksHtml(initialFilteredWorks)}
+            ${renderVisualWorksHtml(initialFilteredWorks, currentActiveProjectId)}
           </div>
           <div class="works-index" ${currentWorkView === 'index' ? '' : 'hidden'}>
-            ${renderIndexWorksHtml(initialFilteredWorks)}
+            ${renderIndexWorksHtml(initialFilteredWorks, currentActiveProjectId)}
           </div>
         </div>
       </section>
@@ -930,36 +1112,41 @@ export function renderPortfolioApp(
 
         <div class="career-grid">
           <div class="timeline" aria-label="Career history">
-            ${timelineHtml}
+            ${primaryTimelineHtml}
+            ${earlierTimelineHtml}
           </div>
 
-          <aside class="contact-block" aria-label="Direct contact">
-            <p class="contact-block__status">${esc(data.profile.availability)}</p>
-            <p class="contact-block__loc">${esc(data.profile.location)}</p>
-
-            <a class="contact-block__email" href="mailto:${esc(data.profile.email)}">
-              ${esc(data.profile.email)}
-            </a>
-
-            <div class="contact-block__actions">
-              <a class="btn-primary" href="mailto:${esc(data.profile.email)}">Send an email</a>
-              <button type="button" class="btn-ghost" data-copy-email="true">Copy email</button>
+          <aside class="contact-block" aria-label="Profile and direct contact">
+            <div class="contact-profile">
+              ${portraitHtml}
+              <div class="contact-profile__meta">
+                <h3 class="contact-block__name">${esc(data.profile.fullName)}</h3>
+                <p class="contact-block__role">${esc(data.profile.role)}</p>
+                ${educationHtml}
+                <p class="contact-block__loc">${esc(data.profile.location)}</p>
+              </div>
             </div>
-            <p class="sr-only" role="status" aria-live="polite" data-copy-status="true"></p>
+
+            <div class="contact-block__direct">
+              <p class="contact-block__status">${esc(data.profile.availability)}</p>
+
+              <a class="contact-block__email" href="mailto:${esc(data.profile.email)}">
+                ${esc(data.profile.email)}
+              </a>
+
+              <div class="contact-block__actions">
+                <a class="btn-primary" href="mailto:${esc(data.profile.email)}">Send an email</a>
+                <button type="button" class="btn-ghost" data-copy-email="true">Copy email</button>
+              </div>
+              <p class="sr-only" role="status" aria-live="polite" data-copy-status="true"></p>
+            </div>
 
             <div class="contact-block__links">
-              <a
-                class="link-quiet"
-                href="${esc(data.profile.github)}"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub (${esc(data.profile.github.replace('https://github.com/', '@'))})
-              </a>
+              ${socialLinksHtml}
             </div>
 
             <p class="contact-block__note">
-              Showreel links and additional social profiles are shared directly on request.
+              Additional showreel cuts and profile links are shared directly on request.
             </p>
           </aside>
         </div>
@@ -990,6 +1177,7 @@ export function renderPortfolioApp(
   const worksContainer = root.querySelector<HTMLElement>('[data-works-container]');
   const worksVisual = root.querySelector<HTMLElement>('.works-visual');
   const worksIndex = root.querySelector<HTMLElement>('.works-index');
+  const workJumpSelect = root.querySelector<HTMLSelectElement>('[data-work-jump]');
   const labStage = root.querySelector<HTMLElement>('[data-lab-stage]');
   const labDivider = root.querySelector<HTMLElement>('[data-lab-divider]');
   const labHandle = root.querySelector<HTMLButtonElement>('[data-lab-handle]');
@@ -998,6 +1186,12 @@ export function renderPortfolioApp(
   const opticalCaption = root.querySelector<HTMLElement>('[data-optical-caption]');
   const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-email]');
   const copyStatus = root.querySelector<HTMLElement>('[data-copy-status]');
+  const timelineToggle = root.querySelector<HTMLButtonElement>('[data-timeline-toggle]');
+  const timelineToggleLabel = root.querySelector<HTMLElement>('[data-timeline-toggle-label]');
+  const timelineToggleCue = root.querySelector<HTMLElement>('[data-timeline-toggle-cue]');
+  const timelineEarlierEl = root.querySelector<HTMLElement>('[data-timeline-earlier]');
+
+  const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   function bindImageFallbacks(scope: ParentNode): void {
     scope.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
@@ -1007,7 +1201,65 @@ export function renderPortfolioApp(
     });
   }
 
+  function keepRailRowVisible(projectId: string): void {
+    const railList = worksVisual?.querySelector<HTMLElement>('[data-work-rail-list]');
+    const row = railList?.querySelector<HTMLElement>(`[data-project-row="${CSS.escape(projectId)}"]`);
+    if (!railList || !row) return;
+    const rowTop = row.offsetTop;
+    const rowBottom = rowTop + row.offsetHeight;
+    const viewTop = railList.scrollTop;
+    const viewBottom = viewTop + railList.clientHeight;
+    if (rowTop < viewTop) {
+      railList.scrollTop = rowTop;
+    } else if (rowBottom > viewBottom) {
+      railList.scrollTop = rowBottom - railList.clientHeight;
+    }
+  }
+
+  function bindRailInteractions(): void {
+    const railList = worksVisual?.querySelector<HTMLElement>('[data-work-rail-list]');
+    if (!railList) return;
+
+    const rows = Array.from(railList.querySelectorAll<HTMLElement>('[data-project-row]'));
+    rows.forEach((row, idx) => {
+      const projectId = row.dataset.projectRow;
+      if (!projectId) return;
+
+      row.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse' || !finePointerQuery.matches) return;
+        if (projectId !== currentActiveProjectId) {
+          callbacks.onSelectActiveProject(projectId);
+        }
+      });
+
+      const selectBtn = row.querySelector<HTMLButtonElement>('[data-project-select]');
+      if (!selectBtn) return;
+
+      selectBtn.addEventListener('click', () => {
+        if (projectId === currentActiveProjectId) {
+          callbacks.onOpenProject(projectId, selectBtn);
+        } else {
+          callbacks.onSelectActiveProject(projectId);
+        }
+      });
+
+      selectBtn.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextRow = rows[(idx + delta + rows.length) % rows.length];
+        const nextId = nextRow?.dataset.projectRow;
+        const nextBtn = nextRow?.querySelector<HTMLButtonElement>('[data-project-select]');
+        if (!nextId || !nextBtn) return;
+        nextBtn.focus();
+        callbacks.onSelectActiveProject(nextId);
+        keepRailRowVisible(nextId);
+      });
+    });
+  }
+
   bindImageFallbacks(root);
+  bindRailInteractions();
 
   themeToggle?.addEventListener('click', () => callbacks.onToggleTheme());
 
@@ -1029,6 +1281,13 @@ export function renderPortfolioApp(
     });
   });
 
+  workJumpSelect?.addEventListener('change', () => {
+    const selectedId = workJumpSelect.value;
+    if (!selectedId) return;
+    callbacks.onSelectActiveProject(selectedId);
+    keepRailRowVisible(selectedId);
+  });
+
   root.addEventListener('click', (event) => {
     const target = event.target as Element | null;
     const trigger = target?.closest<HTMLElement>('[data-project-open]');
@@ -1038,6 +1297,23 @@ export function renderPortfolioApp(
       callbacks.onOpenProject(projectId, trigger);
     }
   });
+
+  if (timelineToggle && timelineEarlierEl) {
+    timelineToggle.addEventListener('click', () => {
+      const expanded = timelineToggle.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !expanded;
+      timelineToggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+      timelineEarlierEl.hidden = !nextExpanded;
+      if (timelineToggleLabel) {
+        timelineToggleLabel.textContent = nextExpanded
+          ? `Hide earlier experience (${earlierSpan})`
+          : `Show earlier experience (${earlierSpan})`;
+      }
+      if (timelineToggleCue) {
+        timelineToggleCue.textContent = nextExpanded ? '-' : '+';
+      }
+    });
+  }
 
   const brandTabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-brand-world]'));
   brandTabButtons.forEach((btn, idx) => {
@@ -1172,15 +1448,60 @@ export function renderPortfolioApp(
 
   copyBtn?.addEventListener('click', () => callbacks.onCopyEmail());
 
-  function rerenderWorks(): void {
+  function rerenderWorks(preferredActiveId?: string): void {
     const filtered = data.works.filter((work) => matchesWorkFilter(work, currentFilter));
+    const resolvedActive =
+      filtered.find((work) => work.id === (preferredActiveId ?? currentActiveProjectId))?.id ??
+      filtered[0]?.id ??
+      '';
+    currentActiveProjectId = resolvedActive;
+
+    if (workJumpSelect) {
+      workJumpSelect.innerHTML = renderJumpOptionsHtml(filtered, currentActiveProjectId);
+      workJumpSelect.value = currentActiveProjectId;
+      workJumpSelect.disabled = filtered.length === 0;
+    }
+
     if (worksVisual) {
-      worksVisual.innerHTML = renderVisualWorksHtml(filtered);
+      worksVisual.innerHTML = renderVisualWorksHtml(filtered, currentActiveProjectId);
       bindImageFallbacks(worksVisual);
+      bindRailInteractions();
     }
     if (worksIndex) {
-      worksIndex.innerHTML = renderIndexWorksHtml(filtered);
+      worksIndex.innerHTML = renderIndexWorksHtml(filtered, currentActiveProjectId);
     }
+  }
+
+  function syncActiveProjectDom(projectId: string): void {
+    const work = data.works.find((item) => item.id === projectId);
+    if (!work) return;
+    currentActiveProjectId = work.id;
+
+    if (workJumpSelect && workJumpSelect.value !== work.id) {
+      const hasOption = Array.from(workJumpSelect.options).some((opt) => opt.value === work.id);
+      if (hasOption) {
+        workJumpSelect.value = work.id;
+      }
+    }
+
+    const preview = worksVisual?.querySelector<HTMLElement>('[data-work-stage-preview]');
+    if (preview && preview.dataset.activeProject !== work.id) {
+      preview.dataset.activeProject = work.id;
+      preview.innerHTML = renderStagePreviewHtml(work);
+      bindImageFallbacks(preview);
+    }
+
+    worksVisual?.querySelectorAll<HTMLElement>('[data-project-row]').forEach((row) => {
+      const active = row.dataset.projectRow === work.id;
+      row.dataset.active = active ? 'true' : 'false';
+      const selectBtn = row.querySelector<HTMLButtonElement>('[data-project-select]');
+      selectBtn?.setAttribute('aria-current', active ? 'true' : 'false');
+    });
+
+    worksIndex?.querySelectorAll<HTMLElement>('tr.index-row[data-project-id]').forEach((row) => {
+      const active = row.dataset.projectId === work.id;
+      row.dataset.active = active ? 'true' : 'false';
+    });
   }
 
   function syncOpticalFaderOutputs(
@@ -1235,14 +1556,18 @@ export function renderPortfolioApp(
       });
     },
 
-    updateWorkFilter(category: string): void {
+    updateWorkFilter(category: string, activeProjectId?: string): void {
       currentFilter = category;
       root.querySelectorAll<HTMLButtonElement>('[data-work-filter]').forEach((btn) => {
         const active = btn.dataset.workFilter === category;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.dataset.active = active ? 'true' : 'false';
       });
-      rerenderWorks();
+      rerenderWorks(activeProjectId);
+    },
+
+    updateActiveProject(projectId: string): void {
+      syncActiveProjectDom(projectId);
     },
 
     updateBrandWorld(world: BrandWorld): void {

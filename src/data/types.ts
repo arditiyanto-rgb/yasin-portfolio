@@ -28,6 +28,9 @@ export interface PortfolioProfile {
   readonly availability: string;
   readonly email: string;
   readonly github: string;
+  readonly portraitSrc?: string;
+  readonly portraitAlt?: string;
+  readonly education?: string;
   readonly socials: readonly SocialLink[];
   readonly missingSocials: readonly string[];
   readonly metrics: readonly ProfileMetric[];
@@ -98,6 +101,8 @@ export interface ProjectWork {
   readonly lightingAndColor: string;
   readonly deliverables: readonly string[];
   readonly tools: readonly string[];
+  readonly videoUrl?: string;
+  readonly youtubeId?: string;
   readonly visualSpec: ProjectVisualSpec;
 }
 
@@ -234,6 +239,7 @@ export interface SectionCallbacks {
   onToggleTheme(): void;
   onSelectWorkView(mode: WorkViewMode): void;
   onSelectWorkFilter(category: string): void;
+  onSelectActiveProject(projectId: string): void;
   onSelectBrandWorld(brandId: string): void;
   onOpenProject(projectId: string, triggerEl: HTMLElement | null): void;
   onGradeSplitChange(ratio: number): void;
@@ -248,6 +254,7 @@ export interface AppState {
   theme: ThemeMode;
   workView: WorkViewMode;
   workFilter: string;
+  activeProjectId: string;
   activeBrandId: string;
   gradeSplit: number;
   gradeAdjustments: GradeLookAdjustments;

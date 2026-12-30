@@ -16,7 +16,7 @@ import { createGradeLab } from './engine/grade-lab.ts';
 import { createHeroShader } from './engine/hero-shader.ts';
 import { createOpticalBench } from './engine/optical-bench.ts';
 import { createCaseStudyModal } from './ui/modal.ts';
-import { renderPortfolioApp } from './ui/sections.ts';
+import { matchesWorkFilter, renderPortfolioApp } from './ui/sections.ts';
 import { createToneCurveWidget } from './ui/tone-curve.ts';
 
 const THEME_STORAGE_KEY = 'yasin-theme';
@@ -111,17 +111,19 @@ function boot(): void {
   }
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const initialWork = PORTFOLIO_DATA.works[0];
   const initialBrand = PORTFOLIO_DATA.brandWorlds[0];
   const initialOpticalPreset = PORTFOLIO_DATA.opticalPresets[0];
 
-  if (!initialBrand || !initialOpticalPreset) {
-    throw new Error('Portfolio dataset requires at least one brand world and one optical preset.');
+  if (!initialWork || !initialBrand || !initialOpticalPreset) {
+    throw new Error('Portfolio dataset requires works, brand worlds, and optical presets.');
   }
 
   const state: AppState = {
     theme: readInitialTheme(),
     workView: 'visual',
     workFilter: 'all',
+    activeProjectId: initialWork.id,
     activeBrandId: initialBrand.id,
     gradeSplit: 0.52,
     gradeAdjustments: {
@@ -180,7 +182,19 @@ function boot(): void {
 
     onSelectWorkFilter(category: string): void {
       state.workFilter = category;
-      app.updateWorkFilter(category);
+      const filtered = PORTFOLIO_DATA.works.filter((item) => matchesWorkFilter(item, category));
+      const stillVisible = filtered.some((item) => item.id === state.activeProjectId);
+      if (!stillVisible && filtered[0]) {
+        state.activeProjectId = filtered[0].id;
+      }
+      app.updateWorkFilter(category, state.activeProjectId);
+    },
+
+    onSelectActiveProject(projectId: string): void {
+      const exists = PORTFOLIO_DATA.works.some((item) => item.id === projectId);
+      if (!exists || state.activeProjectId === projectId) return;
+      state.activeProjectId = projectId;
+      app.updateActiveProject(projectId);
     },
 
     onSelectBrandWorld(brandId: string): void {
@@ -202,6 +216,10 @@ function boot(): void {
     onOpenProject(projectId: string, triggerEl: HTMLElement | null): void {
       const project = PORTFOLIO_DATA.works.find((item) => item.id === projectId);
       if (!project) return;
+      if (state.activeProjectId !== project.id && matchesWorkFilter(project, state.workFilter)) {
+        state.activeProjectId = project.id;
+        app.updateActiveProject(project.id);
+      }
       modal.open(project, triggerEl);
     },
 

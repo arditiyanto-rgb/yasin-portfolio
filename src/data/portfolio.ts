@@ -17,6 +17,9 @@ export const PORTFOLIO_DATA: PortfolioData = {
     availability: 'Open to select commercial direction and creative systems collaborations',
     email: 'arditiyanto@gmail.com',
     github: 'https://github.com/arditiyanto-rgb',
+    portraitSrc: './plates/yasin-portrait.webp',
+    portraitAlt: 'Studio portrait of Muhammad Yassin Arditiyanto against a dark backdrop',
+    education: 'Bachelor of Management (Marketing), UNISMA Bekasi',
     socials: [
       {
         id: 'email',
@@ -35,8 +38,9 @@ export const PORTFOLIO_DATA: PortfolioData = {
       {
         id: 'instagram',
         label: 'Instagram',
-        url: null,
-        status: 'missing',
+        url: 'https://www.instagram.com/yassin_ardityanto/',
+        status: 'verified',
+        handle: '@yassin_ardityanto',
       },
       {
         id: 'linkedin',
@@ -63,7 +67,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
         status: 'missing',
       },
     ],
-    missingSocials: ['instagram', 'linkedin', 'behance', 'vimeo', 'youtube'],
+    missingSocials: ['LinkedIn', 'Behance', 'Vimeo', 'YouTube'],
     metrics: [
       {
         id: 'brands',
@@ -421,7 +425,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
         exposure: 0.08,
         saturation: 0.95,
       },
-      projectIds: ['work-buds'],
+      projectIds: ['work-buds', 'work-buds-sleep', 'work-buds-hair'],
     },
     {
       id: 'hokee',
@@ -515,30 +519,31 @@ export const PORTFOLIO_DATA: PortfolioData = {
   works: [
     {
       id: 'work-breville',
-      slug: 'breville-culinary-precision',
+      slug: 'breville-smart-oven-air-fryer',
       indexCode: '01',
-      title: 'Smart Oven Culinary Commercial Direction',
+      title: 'The Smart Oven Air Fryer Commercial',
       brand: 'Breville',
       brandId: 'breville',
       category: 'Commercial direction',
-      year: '2026',
-      role: 'Direction, cinematography, and color',
+      year: '2025',
+      role: 'Videographer and Video Editor',
       featured: true,
       summary:
-        'A 45-second kitchen commercial contrasting chaotic stovetop cooking with calm preset precision under 4600K window light.',
+        'Published Breville Indonesia kitchen commercial with Chef Firhan, built around whole roasted dishes and crisp countertop precision in natural daylight.',
       challenge:
-        'Kitchen commercials often look flat or rely on heavy synthetic steam. The film needed sharp narrative contrast between hurried stovetop cooking and calm preset reliability across three flagship appliances.',
+        'Home appliance commercials often fall flat when food looks staged or steel surfaces glare under harsh studio units. The film needed lively culinary energy around Chef Firhan while keeping the Smart Oven Air Fryer readout and brushed steel readable in every frame.',
       craftApproach:
-        'I split the 45-second arc into atomic single-shot scenes so the camera crew had exact blocking and practical transitions on set. Act one uses tighter handheld interruptions, while act three opens into wide locked frames and smooth rack focuses.',
+        'I framed bright wide kitchen setups beside tight food-reveal shots so Chef Firhan and family reactions stay central while the oven doors, racks, and golden roast carry the product proof in real time.',
       lightingAndColor:
-        'Natural 4000K to 5200K window light rakes across brushed stainless steel, walnut, and marble. Shot in 10-bit 4:2:2 Sony S-Log3 and graded in DaVinci Resolve with Color Space Transform nodes to hold neutral steel and warm roasted highlights.',
+        'Natural 4000K to 5200K kitchen window light balanced across brushed stainless steel, timber accents, and real cooked dishes. Graded in DaVinci Resolve for clean neutral steel and appetizing warm highlights.',
       deliverables: [
-        '45s commercial master (16:9, 9:16, 1:1)',
-        '15s product-led cutdowns',
-        'Atomic storyboard with dual motion references',
-        '20 campaign stills (talent and hardware)',
+        'Published YouTube commercial master (16:9)',
+        'Social cutdowns for digital campaign distribution',
+        'Multi-angle culinary demonstration coverage',
       ],
-      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'FFmpeg NVENC', 'Google Slides API'],
+      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'Adobe Premiere Pro', 'Studio Lighting Rig'],
+      videoUrl: 'https://www.youtube.com/watch?v=TxbPc5LcwlI',
+      youtubeId: 'TxbPc5LcwlI',
       visualSpec: {
         palette: ['#1f2223', '#2b2622', '#9a6947', '#d35b17', '#046b99'],
         primaryColor: '#2b2622',
@@ -546,25 +551,198 @@ export const PORTFOLIO_DATA: PortfolioData = {
         mood: 'Warm sunlit brushed steel and walnut kitchen',
         lightingKelvin: 4600,
         compositionBrief:
-          'Directional morning window light raking across a brushed stainless Smart Oven on dark walnut, with a crisp #046B99 digital preset readout beside warm roasted highlights.',
+          'Bright home kitchen daylight featuring Chef Firhan beside the brushed stainless Smart Oven Air Fryer with roasted chicken and baked fish.',
         aspectRatio: '16/9',
-        posterSrc: './plates/plate-breville.webp',
+        posterSrc: './plates/yt-breville-oven.webp',
         posterAlt:
-          'Original lighting study plate in Breville warm 4600K window-light and brushed steel palette',
-        provenanceNote: PLATE_PROVENANCE_NOTE,
+          'Published YouTube commercial thumbnail for Breville The Smart Oven Air Fryer featuring Chef Firhan',
+        provenanceNote:
+          'Published commercial film on Breville Indonesia YouTube channel. Role: Videographer and Video Editor.',
+      },
+    },
+    {
+      id: 'work-swisse',
+      slug: 'swisse-collagen-verisol-commercial',
+      indexCode: '02',
+      title: 'Swisse Collagen VERISOL Commercial',
+      brand: 'Swisse',
+      brandId: 'swisse',
+      category: 'Commercial campaign',
+      year: '2025',
+      role: 'Videographer and Video Editor',
+      featured: true,
+      summary:
+        'Published Swisse Indonesia commercial combining a playful pink Collagen Bank studio set with crisp natural-light product storytelling.',
+      challenge:
+        'Beauty supplement ads risk feeling repetitive when shot as plain talking-head reviews. The campaign needed a memorable visual metaphor alongside clean, trustworthy product presentation and natural skin tones.',
+      craftApproach:
+        'I filmed both the stylized pink studio vault scenes and clean architectural walk-and-talk beats, then cut them with tight comedic timing so the VERISOL benefit lands clearly before the direct product close.',
+      lightingAndColor:
+        'Soft 5600K daylight matched across clean stone hallway frames and saturated pink studio walls, keeping talent skin luminance accurate while holding Swisse Red packaging separation.',
+      deliverables: [
+        'Published YouTube commercial master (16:9)',
+        'Vertical social edits for Reels and TikTok',
+        'Studio concept and talent product coverage',
+      ],
+      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'Adobe Premiere Pro', 'Adobe After Effects'],
+      videoUrl: 'https://www.youtube.com/watch?v=BpKBES2LdiU',
+      youtubeId: 'BpKBES2LdiU',
+      visualSpec: {
+        palette: ['#161614', '#f3f1e9', '#ec3834', '#ffb8af', '#60806b'],
+        primaryColor: '#22211e',
+        accentColor: '#ec3834',
+        mood: 'Crisp studio and architectural daylight',
+        lightingKelvin: 5600,
+        compositionBrief:
+          'Direct-to-camera product presentation in soft architectural daylight paired with high-key pink Collagen Bank studio sequences.',
+        aspectRatio: '16/9',
+        posterSrc: './plates/yt-swisse-collagen.webp',
+        posterAlt:
+          'Published YouTube commercial frame for Swisse Collagen VERISOL showing talent presenting the bottle',
+        provenanceNote:
+          'Published commercial film on Swisse Indonesia YouTube channel. Role: Videographer and Video Editor.',
+      },
+    },
+    {
+      id: 'work-buds',
+      slug: 'buds-sensitive-skin-deserves-better',
+      indexCode: '03',
+      title: 'Sensitive Skin Deserves Better',
+      brand: 'Buds Organics',
+      brandId: 'buds',
+      category: 'Commercial film',
+      year: '2025',
+      role: 'Videographer and Video Editor',
+      featured: true,
+      summary:
+        'Published Buds Organics Indonesia family film featuring Kayes and baby Elzhard in soft morning window light for the Super Soothing range.',
+      challenge:
+        'Filming with infants requires calm set energy and flexible single-camera blocking so genuine parent-child reactions stay natural while every soothing cream tube reads clearly on screen.',
+      craftApproach:
+        'I followed intimate home routines through foreground framing and gentle rack focuses, pairing candid care moments with clean sunlit hero shots of the Soothing Lotion and Moisturising Cream lineup.',
+      lightingAndColor:
+        'Diffused 5400K morning window light shaped for gentle shadow roll-off and honest unretouched baby skin tones, balancing warm home neutrals with Super Soothing ice-blue accents.',
+      deliverables: [
+        'Published YouTube commercial master (16:9)',
+        'Digital social cutdowns and product reels',
+        'Natural-light tabletop product inserts',
+      ],
+      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'Adobe Premiere Pro', 'Studio Lighting Rig'],
+      videoUrl: 'https://www.youtube.com/watch?v=GnabJIf5ZhU',
+      youtubeId: 'GnabJIf5ZhU',
+      visualSpec: {
+        palette: ['#1d1916', '#faf7f2', '#ff9f19', '#64d0e4', '#52312d'],
+        primaryColor: '#2a231e',
+        accentColor: '#64d0e4',
+        mood: 'Diffused warm morning window light',
+        lightingKelvin: 5400,
+        compositionBrief:
+          'Soft daylight family cinematography featuring Kayes and baby Elzhard with the Buds Organics Super Soothing range.',
+        aspectRatio: '16/9',
+        posterSrc: './plates/yt-buds-sensitive.webp',
+        posterAlt:
+          'Published YouTube commercial thumbnail for Buds Organics Sensitive Skin Deserves Better with Kayes and Elzhard',
+        provenanceNote:
+          'Published commercial film on Buds Organics Indonesia YouTube channel. Role: Videographer and Video Editor.',
+      },
+    },
+    {
+      id: 'work-buds-sleep',
+      slug: 'buds-better-than-deep-sleep',
+      indexCode: '04',
+      title: 'Better Than Deep Sleep Commercial',
+      brand: 'Buds Organics',
+      brandId: 'buds',
+      category: 'Commercial film',
+      year: '2025',
+      role: 'Videographer and Video Editor',
+      featured: false,
+      summary:
+        'Published Buds Organics Indonesia narrative commercial casting baby Elzhard as Boss Elzhard to introduce Calming Rub Cream.',
+      challenge:
+        'Turning a soothing bedtime balm into a memorable hook meant blending playful office comedy with warm maternal care without breaking visual continuity across lighting moods.',
+      craftApproach:
+        'I shot low-angle office desk compositions to sell the miniature executive gag, then transitioned cleanly into soft handheld close-ups of cream application and sunlit botanical inserts.',
+      lightingAndColor:
+        'Contrasted crisp key-lit boardroom frames against gentle 5400K morning light and natural backlit foliage, holding clean organic skin tones throughout the edit.',
+      deliverables: [
+        'Published YouTube commercial master (16:9)',
+        'Short-form social teaser cuts',
+        'Backlit organic ingredient b-roll',
+      ],
+      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'Adobe Premiere Pro', 'Adobe After Effects'],
+      videoUrl: 'https://www.youtube.com/watch?v=l7p2hArMvn0',
+      youtubeId: 'l7p2hArMvn0',
+      visualSpec: {
+        palette: ['#1d1916', '#faf7f2', '#64d0e4', '#ff9f19', '#2b3a4a'],
+        primaryColor: '#2a231e',
+        accentColor: '#64d0e4',
+        mood: 'Playful office contrast into calm soothing daylight',
+        lightingKelvin: 5400,
+        compositionBrief:
+          'Low-angle office framing of baby Elzhard behind a Boss Elzhard desk paired with calm Buds Organics Calming Rub Cream close-ups.',
+        aspectRatio: '16/9',
+        posterSrc: './plates/yt-buds-sleep.webp',
+        posterAlt:
+          'Published YouTube commercial thumbnail for Buds Organics Better Than Deep Sleep featuring Calming Rub Cream',
+        provenanceNote:
+          'Published commercial film on Buds Organics Indonesia YouTube channel. Role: Videographer and Video Editor.',
+      },
+    },
+    {
+      id: 'work-buds-hair',
+      slug: 'buds-natural-hair-growth-commercial',
+      indexCode: '05',
+      title: 'Natural Hair Growth Commercial',
+      brand: 'Buds Organics',
+      brandId: 'buds',
+      category: 'Color and light',
+      year: '2025',
+      role: 'Videographer and Video Editor',
+      featured: false,
+      summary:
+        'Published Buds Organics Indonesia living-room comedy film highlighting Hair Volume Booster with warm indoor lighting and crisp hair texture.',
+      challenge:
+        'Group comedy scenes in a residential living room mix warm pendant fixtures with cool exterior windows. Both expressive ensemble reactions and fine toddler hair texture needed to stay clean in the same shot.',
+      craftApproach:
+        'I balanced wide living-room blocking with tight reaction pickups and soft backlit toddler close-ups, cutting on vocal beat and expression changes to keep the comedic reveal sharp.',
+      lightingAndColor:
+        'Blended warm interior practical lamps with soft diffused daylight fill around 5200K, preserving natural skin tones across six cast members and clean separation along fine hair strands.',
+      deliverables: [
+        'Published YouTube commercial master (16:9)',
+        'Vertical social cutdowns for campaign reach',
+        'Multi-cast comedic coverage and product inserts',
+      ],
+      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'Adobe Premiere Pro', 'Studio Lighting Rig'],
+      videoUrl: 'https://www.youtube.com/watch?v=H7u3XP8dgiA',
+      youtubeId: 'H7u3XP8dgiA',
+      visualSpec: {
+        palette: ['#1d1916', '#faf7f2', '#ff9f19', '#8ea63c', '#52312d'],
+        primaryColor: '#2a231e',
+        accentColor: '#ff9f19',
+        mood: 'Warm living-room daylight with soft backlit hair detail',
+        lightingKelvin: 5200,
+        compositionBrief:
+          'Expressive living-room ensemble framed in warm interior light beside soft backlit toddler hair close-ups and Hair Volume Booster.',
+        aspectRatio: '16/9',
+        posterSrc: './plates/yt-buds-hair.webp',
+        posterAlt:
+          'Published YouTube commercial thumbnail for Buds Organics Natural Hair Growth featuring Hair Volume Booster',
+        provenanceNote:
+          'Published commercial film on Buds Organics Indonesia YouTube channel. Role: Videographer and Video Editor.',
       },
     },
     {
       id: 'work-bose',
       slug: 'bose-architectural-acoustics',
-      indexCode: '02',
+      indexCode: '06',
       title: 'Architectural Acoustics and Rim-Light Film',
       brand: 'Bose',
       brandId: 'bose',
       category: 'Commercial film',
       year: '2026',
       role: 'Cinematography, edit, and color',
-      featured: true,
+      featured: false,
       summary:
         'High-contrast product cinematography for earbuds and headphones using single rim lights, controlled shadow density, and clean display mastering.',
       challenge:
@@ -595,89 +773,9 @@ export const PORTFOLIO_DATA: PortfolioData = {
       },
     },
     {
-      id: 'work-swisse',
-      slug: 'swisse-active-daylight-campaign',
-      indexCode: '03',
-      title: 'Active Daylight Wellness Campaign',
-      brand: 'Swisse',
-      brandId: 'swisse',
-      category: 'Commercial campaign',
-      year: '2026',
-      role: 'Videographer supervisor and editor',
-      featured: false,
-      summary:
-        'Candid athletic storytelling and studio beauty commercials graded in 5600K daylight for multi-ratio social and broadcast feeds.',
-      challenge:
-        'Health supplement videos often drift into stiff product lectures. The campaign required energetic real-world movement while keeping product labels legible and compliant with local health regulations.',
-      craftApproach:
-        'I structured storyboards around single consumer moments across track running, court sports, and daily routines, locking safe zones for Reels and TikTok before shooting.',
-      lightingAndColor:
-        'Balanced 5600K outdoor and studio daylight tuned for accurate skin tones alongside calibrated Swisse Red #EC3834, Warm Beige #F3F1E9, and Peach #FFB8AF graphic frames.',
-      deliverables: [
-        '45s and 15s campaign masters',
-        'Multi-ratio 16:9, 1:1, and 9:16 suite',
-        'Short-form active lifestyle story series',
-      ],
-      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'CapCut', 'FFmpeg NVENC'],
-      visualSpec: {
-        palette: ['#161614', '#f3f1e9', '#ec3834', '#ffb8af', '#60806b'],
-        primaryColor: '#22211e',
-        accentColor: '#ec3834',
-        mood: 'Crisp candid athletic daylight',
-        lightingKelvin: 5600,
-        compositionBrief:
-          'Kinetic daylight motion blur framed by clean asymmetric Swiss editorial blocks in Swisse Red #EC3834 and Warm Beige #F3F1E9.',
-        aspectRatio: '4/3',
-        posterSrc: './plates/plate-swisse.webp',
-        posterAlt:
-          'Original lighting study plate in Swisse 5600K daylight and crimson-beige palette',
-        provenanceNote: PLATE_PROVENANCE_NOTE,
-      },
-    },
-    {
-      id: 'work-buds',
-      slug: 'buds-organics-morning-light',
-      indexCode: '04',
-      title: 'Organic Baby and Kids Commercial Series',
-      brand: 'Buds Organics',
-      brandId: 'buds',
-      category: 'Color and light',
-      year: '2025-2026',
-      role: 'Cinematography, edit, and color',
-      featured: false,
-      summary:
-        'Intimate family commercials and organic skincare narratives filmed in soft diffused morning light with natural unretouched skin.',
-      challenge:
-        'Baby and kids skincare requires genuine warmth and honest skin rendering across distinct product sub-lines without over-styled lighting or artificial smoothing.',
-      craftApproach:
-        'I shot with large diffused window sources and calm single-camera coverage that kept children relaxed on set, then assembled multi-track dialogue and music timelines in DaVinci Resolve Studio 20.',
-      lightingAndColor:
-        '5200K to 5600K diffused daylight graded through Sony S-Log3 and Apple Log 2 Color Space Transform pipelines, separating Warm Cream Amber #FF9F19 and Super Soothing Ice Blue #64D0E4.',
-      deliverables: [
-        'Brand commercial narratives',
-        'Kids oral-care campaign edits',
-        'Testimonial and mom-community Reels',
-      ],
-      tools: ['Sony FX3', 'DaVinci Resolve Studio 20', 'CapCut', 'Earshot'],
-      visualSpec: {
-        palette: ['#1d1916', '#faf7f2', '#ff9f19', '#64d0e4', '#52312d'],
-        primaryColor: '#2a231e',
-        accentColor: '#ff9f19',
-        mood: 'Diffused warm morning window light',
-        lightingKelvin: 5400,
-        compositionBrief:
-          'Soft diffused morning light across warm nursery cream and natural botanical shadows with clean amber and ice-blue tonal balance.',
-        aspectRatio: '4/3',
-        posterSrc: './plates/plate-buds.webp',
-        posterAlt:
-          'Original lighting study plate in Buds Organics 5400K morning light palette',
-        provenanceNote: PLATE_PROVENANCE_NOTE,
-      },
-    },
-    {
       id: 'work-hokee',
       slug: 'hokee-cha-chaan-teng-heritage',
-      indexCode: '05',
+      indexCode: '07',
       title: 'Hong Kong Cafe Heritage Appetite Film',
       brand: 'Hokee',
       brandId: 'hokee',
@@ -707,7 +805,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
         lightingKelvin: 3400,
         compositionBrief:
           'Low-angle warm amber dining light catching rising steam over dark timber and heritage jade tile framed by a crisp 1pt brass rule.',
-        aspectRatio: '4/3',
+        aspectRatio: '16/9',
         posterSrc: './plates/plate-hokee.webp',
         posterAlt:
           'Original lighting study plate in Hokee 3400K heritage amber and jade palette',
@@ -717,7 +815,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
     {
       id: 'work-byonic',
       slug: 'byonic-water-filtration-proof',
-      indexCode: '06',
+      indexCode: '08',
       title: 'Twelve-Stage Filtration Visual Proof',
       brand: 'Byonic Beauty',
       brandId: 'byonic',
@@ -747,7 +845,7 @@ export const PORTFOLIO_DATA: PortfolioData = {
         lightingKelvin: 5000,
         compositionBrief:
           'Backlit clear water cylinder splitting suspended mineral particles from pure optical water beside crisp 0.75pt steel-blue technical callout lines.',
-        aspectRatio: '4/3',
+        aspectRatio: '16/9',
         posterSrc: './plates/plate-byonic.webp',
         posterAlt:
           'Original lighting study plate in Byonic Beauty 5000K mineral daylight and steel-blue palette',
@@ -757,14 +855,14 @@ export const PORTFOLIO_DATA: PortfolioData = {
     {
       id: 'work-systems',
       slug: 'local-ai-video-production-pipeline',
-      indexCode: '07',
+      indexCode: '09',
       title: 'Local AI and Video Production Pipeline',
       brand: 'Creative Systems',
       brandId: 'bose',
       category: 'Production systems',
       year: '2026',
       role: 'Systems architect and builder',
-      featured: true,
+      featured: false,
       summary:
         'Custom local CLI tools unifying searchable video references, hybrid AI previz decisions, hardware FFmpeg exports, LUFS audio checks, and slide QA.',
       challenge:
@@ -975,66 +1073,89 @@ export const PORTFOLIO_DATA: PortfolioData = {
   ],
   timeline: [
     {
-      id: 'role-spv',
-      period: '2026 to Present',
-      role: 'Videographer Supervisor',
-      organization: 'PT Inti Berkat Jaya',
+      id: 'role-ibj-spv',
+      period: 'Feb 2024 to Present',
+      role: 'Videographer Supervisor & Commercial Video Editor',
+      organization: 'PT Inti Berkat Jaya & PT Prima Audio Indonesia',
       location: 'Greater Jakarta, Indonesia',
       summary:
-        'Lead commercial creative direction, pre-production gate systems, team coaching, and local AI production workflows across six consumer brands.',
+        'Lead commercial cinematography, editing, DaVinci Resolve color direction, and local AI production workflows across six consumer brands.',
       highlights: [
-        'Built a five-gate pre-production and quality scorecard system across creative idea, visual quality, storytelling, and execution.',
-        'Defined a REAL, AI, and HYBRID shot strategy that protects practical product accuracy while cutting concept previz time.',
-        'Engineered local Python, FFmpeg NVENC, SQLite FTS5, and Earshot tools to run daily QA and rendering locally.',
+        'Directed, filmed, and edited published commercials for Breville, Swisse, Buds Organics, Bose, Hokee, and Byonic Beauty.',
+        'Standardized 10-bit Sony S-Log3 and Apple Log 2 Color Space Transform grading pipelines across distinct brand lighting specs.',
+        'Built local Python, FFmpeg NVENC, SQLite FTS5, and Earshot tools to run daily QA, loudness audits, and batch exports.',
       ],
     },
     {
-      id: 'role-videographer',
-      period: '2024 to 2026',
-      role: 'Commercial Videographer and Editor',
-      organization: 'PT Inti Berkat Jaya and PT Prima Audio Indonesia',
+      id: 'role-creative-benua',
+      period: 'Jan 2023 to Feb 2024',
+      role: 'Videographer & Video Editor',
+      organization: 'Creative Benua',
       location: 'Greater Jakarta, Indonesia',
       summary:
-        'Directed, filmed, edited, and color graded in-house commercials and digital campaigns across Breville, Bose, Swisse, Buds Organics, Hokee, and Byonic Beauty.',
+        'Shot and edited commercial video campaigns, brand stories, and social media deliverables for client productions.',
       highlights: [
-        'Delivered 13 in-house commercials in FY26 spanning studio hardware shoots, kitchen films, athletic campaigns, and family narratives.',
-        'Standardized 10-bit Sony S-Log3 and Apple Log 2 Color Space Transform grading workflows in DaVinci Resolve Studio.',
-        'Documented distinct lighting Kelvin, color palettes, and editorial rules for six consumer brand worlds.',
+        'Handled studio and location camera setups from lighting and blocking through picture-locked final color.',
       ],
     },
     {
-      id: 'role-wedding',
-      period: '2017 to 2023',
-      role: 'Event and Wedding Cinematographer',
-      organization: 'Independent Productions',
-      location: 'Greater Jakarta, Indonesia',
-      summary:
-        'Filmed live events and weddings alongside multi-person production crews under single-take schedules.',
-      highlights: [
-        'Developed rapid camera blocking, natural-light adaptation, and live narrative pacing across unscripted venues.',
-      ],
-    },
-    {
-      id: 'role-umyas',
-      period: '2016 to 2023',
-      role: 'Digital Marketing, Photography, and Video',
-      organization: 'UmyasGrup',
+      id: 'role-umyas-boutique',
+      period: 'Jan 2022 to Feb 2023',
+      role: 'Creative Visual & Video Production',
+      organization: 'Umyas Boutique',
       location: 'Bekasi, Indonesia',
       summary:
-        'Planned digital campaign schedules and produced commercial photography and promotional videos.',
+        'Produced product photography, promotional reels, and visual catalog content for fashion collections.',
       highlights: [
-        'Combined hands-on product photography and video editing with digital campaign planning.',
+        'Built repeatable lighting setups and short-form vertical video formats for seasonal releases.',
       ],
     },
     {
-      id: 'edu-unisma',
-      period: '2016 to 2022',
-      role: 'Bachelor of Management (Marketing)',
-      organization: 'Universitas Islam 45',
+      id: 'role-sumber-jaya',
+      period: 'May 2022 to Sep 2022',
+      role: 'Visual Content & Video Production',
+      organization: 'Sumber Jaya Electro',
       location: 'Bekasi, Indonesia',
-      summary: 'Studied marketing management, consumer behavior, and brand communication.',
+      summary:
+        'Created product demonstration videos and visual catalog assets for retail consumer electronics.',
       highlights: [
-        'Grounded commercial cinematography in clear audience positioning and practical product storytelling.',
+        'Standardized clean tabletop product framing and fast-turnaround edits for digital storefronts.',
+      ],
+    },
+    {
+      id: 'role-ibnu-hajar',
+      period: 'Jan 2022 to Apr 2022',
+      role: 'Media Production',
+      organization: 'PT Ibnu Hajar Persada',
+      location: 'Bekasi, Indonesia',
+      summary:
+        'Filmed and edited institutional documentation, company profile segments, and visual communications.',
+      highlights: [
+        'Delivered structured multi-camera event coverage and clean edit masters on schedule.',
+      ],
+    },
+    {
+      id: 'role-bem-unisma',
+      period: 'Jul 2021 to Jan 2022',
+      role: 'Media & Creative Documentation',
+      organization: 'BEM UNISMA',
+      location: 'Bekasi, Indonesia',
+      summary:
+        'Directed event videography, aftermovies, and campus campaign visuals for the student executive board.',
+      highlights: [
+        'Coordinated student camera crews across live campus assemblies and public programs.',
+      ],
+    },
+    {
+      id: 'role-himma-unisma',
+      period: 'Jul 2020 to Jul 2021',
+      role: 'Creative Division',
+      organization: 'HIMMA UNISMA',
+      location: 'Bekasi, Indonesia',
+      summary:
+        'Designed campaign media and produced event video documentation for the Management student association.',
+      highlights: [
+        'Established repeatable visual templates and event recap editing workflows for department programs.',
       ],
     },
   ],
