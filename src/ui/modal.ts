@@ -230,7 +230,7 @@ export function createCaseStudyModal(host: HTMLElement): ModalController {
         if (mediaBox) {
           mediaBox.dataset.playing = 'true';
         }
-        iframe.focus();
+        (dialog.querySelector<HTMLButtonElement>('[data-modal-close]') ?? dialog).focus();
       });
     }
 
