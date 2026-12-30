@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deterministic end-to-end verification lever for C:\dev\yasin-portfolio.
- * Zero external dependencies — uses Node 26 built-ins + raw CDP over WebSocket.
+ * Deterministic end-to-end verification lever for yasin-portfolio.
+ * Zero external dependencies. Uses Node 26 built-ins and raw CDP over WebSocket.
  *
  * Usage:
  *   node scripts/verify-portfolio.mjs [--shots <dir>] [--min-sections <n>] [--skip-build]

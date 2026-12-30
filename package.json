@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Personal portfolio for Yassin Arditiyanto — commercial cinematography, color direction, and AI creative systems.",
+  "description": "Personal portfolio for Muhammad Yassin Arditiyanto (Yasin). Commercial cinematography, color direction, and local AI creative systems.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

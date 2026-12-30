@@ -282,7 +282,12 @@
 }
 
 @media (max-width: 640px) {
+  :root {
+    --topbar-h: 112px;
+  }
+
   .topbar {
+    min-height: 0;
     flex-wrap: wrap;
     padding-block: 8px 0;
     gap: 6px 16px;
@@ -291,9 +296,14 @@
   .topbar__inner,
   .topbar > .wrap,
   .topbar > .container {
+    min-height: 0;
     flex-wrap: wrap;
     padding-block: 8px 0;
     gap: 6px 16px;
+  }
+
+  .sec {
+    scroll-margin-top: calc(var(--topbar-h) + 24px);
   }
 
   .stack-grid {
