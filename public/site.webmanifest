@@ -1,12 +1,12 @@
 {
-  "name": "Yasin | Commercial Film, Color and Creative Systems",
-  "short_name": "Yasin",
-  "description": "Portfolio of Muhammad Yassin Arditiyanto (Yasin): commercial film direction, cinematography, color grading, and local AI production systems.",
+  "name": "Yassin | Videographer Supervisor & Commercial Video Editor",
+  "short_name": "Yassin",
+  "description": "Portfolio of Muhammad Yassin Arditiyanto (Yassin): commercial cinematography, DaVinci Resolve color grading, and local video production tools.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c0c0d",
-  "theme_color": "#0c0c0d",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
   "icons": [
     {
       "src": "./favicon.svg",

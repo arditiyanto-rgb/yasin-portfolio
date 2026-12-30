@@ -1,4 +1,4 @@
-import type { ModalController, ProjectWork } from '../data/types.ts';
+import type { ModalController, PublishedFilm } from '../data/types.ts';
 
 function esc(value: string): string {
   return value
@@ -22,23 +22,22 @@ const FOCUSABLE_SELECTOR = [
 ].join(', ');
 
 /**
- * Accessible Case Study Modal Controller.
- * Provides role="dialog", aria-modal="true", focus trap, Escape and backdrop dismissal,
- * clean body scroll locking, click-to-play YouTube commercial embeds (zero external traffic
- * until user clicks play), immediate iframe teardown on close, and exact focus restoration.
+ * Lean Bleed Cinema Lightbox Modal.
+ * Click-to-play youtube-nocookie.com embed with strict focus retention on [data-modal-close]
+ * so Escape always closes immediately, tears down the iframe, and restores focus cleanly.
  */
-export function createCaseStudyModal(host: HTMLElement): ModalController {
+export function createCinemaModal(host: HTMLElement): ModalController {
   const backdrop = document.createElement('div');
-  backdrop.className = 'case-modal-backdrop';
+  backdrop.className = 'cinema-modal-backdrop';
   backdrop.hidden = true;
   backdrop.dataset.caseModalBackdrop = 'true';
 
   const dialog = document.createElement('div');
-  dialog.className = 'case-modal';
+  dialog.className = 'cinema-modal crop-frame';
   dialog.dataset.caseModal = 'true';
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'case-modal-title');
+  dialog.setAttribute('aria-labelledby', 'cinema-modal-title');
   dialog.setAttribute('tabindex', '-1');
 
   backdrop.appendChild(dialog);
@@ -61,163 +60,100 @@ export function createCaseStudyModal(host: HTMLElement): ModalController {
     });
   }
 
-  function renderProject(project: ProjectWork): void {
+  function renderFilm(film: PublishedFilm): void {
     clearActiveEmbed();
-
-    const youtubeId =
-      project.youtubeId && YOUTUBE_ID_RE.test(project.youtubeId) ? project.youtubeId : null;
-
-    const swatchesHtml = project.visualSpec.palette
-      .map(
-        (hex) => `
-          <span class="swatch">
-            <span class="swatch__chip" style="background-color:${esc(hex)}"></span>
-            <span class="swatch__hex">${esc(hex)}</span>
-          </span>
-        `,
-      )
-      .join('');
-
-    const deliverablesHtml = project.deliverables
-      .map((item) => `<li class="case-modal__list-item">${esc(item)}</li>`)
-      .join('');
-
-    const toolsHtml = project.tools
-      .map((item) => `<li class="case-modal__list-item">${esc(item)}</li>`)
-      .join('');
-
-    const plateHtml = project.visualSpec.posterSrc
-      ? `<img
-          class="case-modal__img"
-          src="${esc(project.visualSpec.posterSrc)}"
-          alt="${esc(project.visualSpec.posterAlt)}"
-          decoding="async"
-        />`
-      : `<div class="case-modal__plate-fallback">
-          <span>${esc(project.brand)} · ${project.visualSpec.lightingKelvin}K · ${esc(project.visualSpec.mood)}</span>
-        </div>`;
-
-    const playButtonHtml = youtubeId
-      ? `<button
-          type="button"
-          class="case-modal__play-btn"
-          data-modal-play="true"
-          aria-label="Play commercial: ${esc(project.title)}"
-        >
-          <svg class="play-icon" viewBox="0 0 14 14" aria-hidden="true">
-            <polygon points="3,1.5 12.5,7 3,12.5" fill="currentColor" />
-          </svg>
-          <span>Play commercial</span>
-        </button>`
-      : '';
-
-    const watchExternalHtml = project.videoUrl
-      ? `<a
-          class="btn-ghost case-modal__ext"
-          href="${esc(project.videoUrl)}"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>Watch on YouTube</span>
-          <svg class="ext-icon" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M4.5 3.5H10.5V9.5M10.2 3.8L3.5 10.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" />
-          </svg>
-        </a>`
-      : '';
-
-    const provenanceHtml = project.visualSpec.provenanceNote
-      ? `<p class="plate-note case-modal__provenance">${esc(project.visualSpec.provenanceNote)}</p>`
-      : '';
+    const youtubeId = YOUTUBE_ID_RE.test(film.youtubeId) ? film.youtubeId : null;
 
     dialog.innerHTML = `
-      <div class="case-modal__bar">
-        <div class="case-modal__meta">
-          <span>${esc(project.brand)}</span>
-          <span class="tabular">${esc(project.year)}</span>
-          <span class="tabular">${project.visualSpec.lightingKelvin}K</span>
-          <span>${esc(project.role)}</span>
+      <span class="crop-mark crop-mark--tl" aria-hidden="true"></span>
+      <span class="crop-mark crop-mark--tr" aria-hidden="true"></span>
+      <span class="crop-mark crop-mark--bl" aria-hidden="true"></span>
+      <span class="crop-mark crop-mark--br" aria-hidden="true"></span>
+
+      <div class="cinema-modal__bar">
+        <div class="cinema-modal__eyebrow mono tabular">
+          <span>${esc(film.indexLabel)}</span>
+          <span class="cinema-modal__brand">${esc(film.brand)}</span>
+          <span>${esc(film.year)}</span>
+          <span>${film.kelvin}K</span>
         </div>
-        <div class="case-modal__bar-actions">
-          ${watchExternalHtml}
-          <button
-            type="button"
-            class="btn-ghost case-modal__close"
-            data-modal-close="true"
-            aria-label="Close case study"
-          >
-            Close
-          </button>
-        </div>
+        <button
+          type="button"
+          class="cinema-modal__close"
+          data-modal-close="true"
+          aria-label="Close film modal"
+        >
+          Close
+        </button>
       </div>
 
-      <div
-        class="case-modal__media case-modal__plate crop-frame"
-        data-playing="false"
-        style="background-color:${esc(project.visualSpec.primaryColor)}"
-      >
-        <span class="crop-mark crop-mark--tl" aria-hidden="true"></span>
-        <span class="crop-mark crop-mark--tr" aria-hidden="true"></span>
-        <span class="crop-mark crop-mark--bl" aria-hidden="true"></span>
-        <span class="crop-mark crop-mark--br" aria-hidden="true"></span>
-        <div class="case-modal__stage" data-modal-stage="true">
-          ${plateHtml}
-          ${playButtonHtml}
-        </div>
+      <div class="cinema-modal__stage" data-modal-stage="true" data-playing="false">
+        <img
+          class="cinema-modal__poster"
+          src="${esc(film.triptych.centerSrc)}"
+          alt="${esc(film.triptych.centerAlt)}"
+          decoding="async"
+        />
+        ${
+          youtubeId
+            ? `<button
+                type="button"
+                class="cinema-modal__play"
+                data-modal-play="true"
+                aria-label="Play ${esc(film.title)}"
+              >
+                <svg class="icon-play" viewBox="0 0 14 14" aria-hidden="true">
+                  <polygon points="3,1.5 12.5,7 3,12.5" fill="currentColor" />
+                </svg>
+                <span>Play Film</span>
+              </button>`
+            : ''
+        }
       </div>
 
-      <header class="case-modal__header">
-        <h2 id="case-modal-title" class="case-modal__title">${esc(project.title)}</h2>
-        <p class="case-modal__summary">${esc(project.summary)}</p>
-      </header>
+      <div class="cinema-modal__body">
+        <h2 id="cinema-modal-title" class="cinema-modal__title">${esc(film.title)}</h2>
+        <p class="cinema-modal__summary">${esc(film.summary)}</p>
 
-      <div class="case-modal__specs">
-        <div class="case-modal__columns">
-          <div class="case-modal__block">
-            <h3 class="case-modal__label">Project brief</h3>
-            <p class="case-modal__text">${esc(project.challenge)}</p>
+        <dl class="cinema-modal__specs">
+          <div class="cinema-modal__spec">
+            <dt>Role</dt>
+            <dd>${esc(film.role)}</dd>
           </div>
-
-          <div class="case-modal__block">
-            <h3 class="case-modal__label">Craft approach</h3>
-            <p class="case-modal__text">${esc(project.craftApproach)}</p>
+          <div class="cinema-modal__spec">
+            <dt>Camera &amp; Color</dt>
+            <dd class="tabular">${esc(film.cameraColorSpec)}</dd>
           </div>
-        </div>
-
-        <div class="case-modal__block">
-          <h3 class="case-modal__label">Lighting and color (${project.visualSpec.lightingKelvin}K · ${esc(project.visualSpec.mood)})</h3>
-          <p class="case-modal__text">${esc(project.lightingAndColor)}</p>
-          <div class="swatches">${swatchesHtml}</div>
-        </div>
-
-        <div class="case-modal__columns">
-          <div class="case-modal__block">
-            <h3 class="case-modal__label">Deliverables</h3>
-            <ul class="case-modal__list">${deliverablesHtml}</ul>
+          <div class="cinema-modal__spec">
+            <dt>Watch</dt>
+            <dd>
+              <a
+                class="cinema-modal__yt"
+                href="${esc(film.youtubeUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Watch on YouTube</span>
+                <svg class="icon-ext" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M4.5 3.5H10.5V9.5M10.2 3.8L3.5 10.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" />
+                </svg>
+              </a>
+            </dd>
           </div>
-          <div class="case-modal__block">
-            <h3 class="case-modal__label">Tools</h3>
-            <ul class="case-modal__list">${toolsHtml}</ul>
-          </div>
-        </div>
+        </dl>
       </div>
-
-      ${provenanceHtml}
     `;
 
-    const plateImg = dialog.querySelector<HTMLImageElement>('.case-modal__img');
-    plateImg?.addEventListener('error', () => {
-      plateImg.style.display = 'none';
-    });
-
     const playBtn = dialog.querySelector<HTMLButtonElement>('[data-modal-play]');
-    const mediaBox = dialog.querySelector<HTMLElement>('.case-modal__plate');
     const stage = dialog.querySelector<HTMLElement>('[data-modal-stage]');
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-modal-close]');
+
     if (playBtn && stage && youtubeId) {
       playBtn.addEventListener('click', () => {
         const iframe = document.createElement('iframe');
-        iframe.className = 'case-modal__iframe';
+        iframe.className = 'cinema-modal__iframe';
         iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?autoplay=1&rel=0`;
-        iframe.title = `${project.title} commercial video`;
+        iframe.title = `${film.title} commercial video`;
         iframe.setAttribute(
           'allow',
           'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
@@ -227,18 +163,17 @@ export function createCaseStudyModal(host: HTMLElement): ModalController {
 
         stage.innerHTML = '';
         stage.appendChild(iframe);
-        if (mediaBox) {
-          mediaBox.dataset.playing = 'true';
-        }
-        (dialog.querySelector<HTMLButtonElement>('[data-modal-close]') ?? dialog).focus();
+        stage.dataset.playing = 'true';
+
+        // Keep focus on Close button so Escape always closes immediately (never call iframe.focus())
+        (closeBtn ?? dialog).focus();
       });
     }
 
-    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-modal-close]');
     closeBtn?.addEventListener('click', () => close());
   }
 
-  function open(project: ProjectWork, triggerEl?: HTMLElement | null): void {
+  function open(film: PublishedFilm, triggerEl?: HTMLElement | null): void {
     if (!openState) {
       lastTrigger =
         triggerEl ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -247,17 +182,13 @@ export function createCaseStudyModal(host: HTMLElement): ModalController {
       document.body.classList.add('modal-open');
     }
 
-    renderProject(project);
+    renderFilm(film);
     backdrop.hidden = false;
     openState = true;
     dialog.scrollTop = 0;
 
     const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-modal-close]');
-    if (closeBtn) {
-      closeBtn.focus();
-    } else {
-      dialog.focus();
-    }
+    (closeBtn ?? dialog).focus();
   }
 
   function close(): void {
@@ -301,7 +232,6 @@ export function createCaseStudyModal(host: HTMLElement): ModalController {
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       const active = document.activeElement;
-
       if (!first || !last) return;
 
       if (event.shiftKey) {

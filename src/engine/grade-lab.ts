@@ -1038,7 +1038,7 @@ export function createGradeLab(
               scheduleRender();
             }
           },
-          { rootMargin: '160px 0px' },
+          { rootMargin: '0px' },
         )
       : null;
   intersectionObserver?.observe(canvas);

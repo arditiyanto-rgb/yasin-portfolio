@@ -1,6 +1,4 @@
-/*
- * Base element reset, typography defaults, accessibility utilities, and motion preferences.
- */
+/* Base reset, variable font defaults, and accessibility utilities */
 
 *,
 *::before,
@@ -38,12 +36,6 @@ body.modal-open {
   overflow: hidden;
 }
 
-.grabbing,
-.grabbing * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-
 h1,
 h2,
 h3,
@@ -54,9 +46,7 @@ ol,
 dl,
 dt,
 dd,
-figure,
-figcaption,
-pre {
+figure {
   margin: 0;
   padding: 0;
 }
@@ -72,8 +62,7 @@ a {
 }
 
 button,
-input,
-textarea {
+input {
   margin: 0;
   padding: 0;
   border: 0;
@@ -90,8 +79,7 @@ button {
 
 img,
 canvas,
-svg,
-picture {
+svg {
   display: block;
   max-width: 100%;
 }
@@ -115,7 +103,7 @@ picture {
   top: 8px;
   left: 8px;
   z-index: var(--z-skip);
-  padding: 10px 14px;
+  padding: 8px 14px;
   background-color: var(--accent);
   color: var(--accent-ink);
   border-radius: var(--radius-xs);
@@ -136,19 +124,6 @@ picture {
 
 .tabular {
   font-variant-numeric: tabular-nums;
-}
-
-.sr-only,
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

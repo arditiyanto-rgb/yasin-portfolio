@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deterministic end-to-end verification lever for yasin-portfolio.
- * Zero external dependencies. Uses Node 26 built-ins and raw CDP over WebSocket.
+ * Deterministic end-to-end verification lever for yasin-portfolio (5-Act Max-Bleed × Slides).
+ * Zero external dependencies. Uses Node built-ins and raw CDP over WebSocket.
  *
  * Usage:
  *   node scripts/verify-portfolio.mjs [--shots <dir>] [--min-sections <n>] [--skip-build]
@@ -43,7 +43,7 @@ const MIME_TYPES = {
 function parseArgs(argv) {
   const opts = {
     shotsDir: path.join(REPO_ROOT, 'tmp', 'verify-shots'),
-    minSections: 8,
+    minSections: 5,
     skipBuild: false,
     subpath: '/yasin-portfolio/',
   };
@@ -433,9 +433,6 @@ function paethPredictor(a, b, c) {
   return c;
 }
 
-/**
- * Minimal pure-Node PNG pixel variance analyzer (supports 8-bit RGB/RGBA PNGs from CDP screenshots).
- */
 function analyzePngPixels(pngBuffer) {
   const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   if (pngBuffer.length < 24 || !pngBuffer.subarray(0, 8).equals(sig)) {
@@ -534,9 +531,7 @@ function analyzePngPixels(pngBuffer) {
 }
 
 async function waitForSettle(cdp, ms = 250) {
-  await cdp.evalValue(
-    `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, ${ms}))))`,
-  );
+  await cdp.evalValue(`new Promise((resolve) => setTimeout(resolve, ${ms}))`);
 }
 
 async function navigateAndWait(cdp, url) {
@@ -546,11 +541,15 @@ async function navigateAndWait(cdp, url) {
   });
   await cdp.send('Page.navigate', { url });
   await Promise.race([loaded, new Promise((r) => setTimeout(r, 10000))]);
-  await waitForSettle(cdp, 350);
+  await waitForSettle(cdp, 400);
 }
 
-async function saveShot(cdp, shotsDir, filename) {
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+async function saveShot(cdp, shotsDir, filename, captureBeyondViewport = false) {
+  const { data } = await cdp.send('Page.captureScreenshot', {
+    format: 'png',
+    captureBeyondViewport,
+    fromSurface: true,
+  });
   const filePath = path.join(shotsDir, filename);
   fs.writeFileSync(filePath, Buffer.from(data, 'base64'));
   return filePath;
@@ -652,6 +651,18 @@ async function main() {
     await cdp.send('Log.enable');
     await cdp.send('Network.enable');
 
+    // Instrument requestAnimationFrame inside verification harness only to prove 0 rAF/sec offscreen
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const origRaf = window.requestAnimationFrame.bind(window);
+        window.__verifyRafCalls = 0;
+        window.requestAnimationFrame = function(cb) {
+          window.__verifyRafCalls += 1;
+          return origRaf(cb);
+        };
+      })();`,
+    });
+
     cdp.on('Runtime.consoleAPICalled', (params) => {
       if (params.type === 'error') {
         const text = (params.args || []).map((a) => a.value ?? a.description ?? '').join(' ');
@@ -698,18 +709,60 @@ async function main() {
     await navigateAndWait(cdp, httpServer.baseUrl);
     await cdp.evalValue(`localStorage.setItem('yasin-theme', 'dark')`);
     await navigateAndWait(cdp, httpServer.baseUrl);
+    await cdp.evalValue(`document.fonts && document.fonts.ready`);
+    await waitForSettle(cdp, 350);
 
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '01-desktop-1440-dark.png'));
+    // Screenshot 1: Desktop 1440 Dark Hero + top peek
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '01-desktop-1440-dark-hero.png'));
 
-    // Check 1: Overflow across 3 viewports + deterministic viewport screenshots
+    // Check 1: All 18 triptych images + 1 studio portrait loaded cleanly
+    const imageAudit = await cdp.evalValue(`(async () => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      await Promise.all(imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 4000); });
+      }));
+      const triptychImgs = Array.from(document.querySelectorAll('.film-triptych__img'));
+      const portraitImg = document.querySelector('.portrait-frame__img');
+      const broken = imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+      return {
+        totalImages: imgs.length,
+        triptychCount: triptychImgs.length,
+        portraitOk: Boolean(portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0),
+        portraitSize: portraitImg ? [portraitImg.naturalWidth, portraitImg.naturalHeight] : null,
+        brokenCount: broken.length,
+        broken,
+      };
+    })()`);
+
+    report.checks.imagesLoaded = {
+      ok:
+        imageAudit.triptychCount === 18 &&
+        imageAudit.portraitOk &&
+        imageAudit.brokenCount === 0,
+      ...imageAudit,
+    };
+
+    // Check 2: Responsive zero horizontal overflow across 1440 (dark & light), 1024, 390 (dark & light), 320
     const overflowResults = {};
     const viewports = [
-      { key: '1440x900', width: 1440, height: 900, mobile: false, shot: null },
-      { key: '1024x768', width: 1024, height: 768, mobile: false, shot: '03-tablet-1024-dark.png' },
-      { key: '390x844', width: 390, height: 844, mobile: true, shot: '04-mobile-390-dark.png' },
+      { key: '1440x900-dark', width: 1440, height: 900, mobile: false, theme: 'dark', shot: null },
+      { key: '1440x900-light', width: 1440, height: 900, mobile: false, theme: 'light', shot: null },
+      { key: '1024x768-dark', width: 1024, height: 768, mobile: false, theme: 'dark', shot: null },
+      { key: '390x844-dark', width: 390, height: 844, mobile: true, theme: 'dark', shot: '08-mobile-390-dark.png' },
+      { key: '390x844-light', width: 390, height: 844, mobile: true, theme: 'light', shot: null },
+      { key: '320x568-dark', width: 320, height: 568, mobile: true, theme: 'dark', shot: null },
     ];
 
     for (const vp of viewports) {
+      await cdp.evalValue(`(() => {
+        const cur = document.documentElement.dataset.theme;
+        if (cur !== '${vp.theme}') {
+          document.querySelector('[data-theme-toggle]')?.click();
+        }
+      })()`);
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: vp.width,
         height: vp.height,
@@ -717,57 +770,81 @@ async function main() {
         mobile: vp.mobile,
       });
       await waitForSettle(cdp, 220);
-      const metrics = await cdp.evalValue(`(() => ({
-        innerWidth: window.innerWidth,
-        scrollWidth: document.documentElement.scrollWidth,
-        bodyScrollWidth: document.body.scrollWidth,
-        scrollHeight: document.documentElement.scrollHeight
-      }))()`);
+      const metrics = await cdp.evalValue(`(() => {
+        const culprits = [];
+        for (const el of document.querySelectorAll('*')) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.right > window.innerWidth + 0.5) {
+            culprits.push({ tag: el.tagName, cls: el.className?.toString?.() || '', right: Math.round(r.right) });
+          }
+        }
+        return {
+          theme: document.documentElement.dataset.theme,
+          innerWidth: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          bodyScrollWidth: document.body.scrollWidth,
+          scrollHeight: document.documentElement.scrollHeight,
+          topbarHeight: Math.round(document.querySelector('.topbar')?.getBoundingClientRect().height || 0),
+          culprits: culprits.slice(0, 5),
+        };
+      })()`);
       overflowResults[vp.key] = {
         ...metrics,
-        ok: metrics.scrollWidth <= metrics.innerWidth,
+        ok: metrics.scrollWidth <= metrics.innerWidth && metrics.bodyScrollWidth <= metrics.innerWidth,
       };
       if (vp.shot) {
         report.screenshots.push(await saveShot(cdp, opts.shotsDir, vp.shot));
+        if (vp.key === '390x844-dark') {
+          await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+          await waitForSettle(cdp, 220);
+          report.screenshots.push(await saveShot(cdp, opts.shotsDir, '09-mobile-390-dark-works.png'));
+          await cdp.evalValue(`window.scrollTo(0, 0)`);
+          await waitForSettle(cdp, 120);
+        }
       }
     }
+
     report.checks.responsiveOverflow = {
       ok: Object.values(overflowResults).every((r) => r.ok),
       viewports: overflowResults,
     };
 
-    // Restore 1440x900 for functional & visual checks
+    // Restore Desktop 1440x900 dark
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
       height: 900,
       deviceScaleFactor: 1,
       mobile: false,
     });
-    await waitForSettle(cdp, 220);
+    await cdp.evalValue(`(() => {
+      if (document.documentElement.dataset.theme !== 'dark') {
+        document.querySelector('[data-theme-toggle]')?.click();
+      }
+      window.scrollTo(0, 0);
+    })()`);
+    await waitForSettle(cdp, 260);
 
-    // Check 2: WebGL / Canvas backing dimensions + isolated non-uniform rendered pixels
+    // Check 3: WebGL2 Hero + Grade Lab canvases active & non-uniform pixels
     const canvasInfo = await cdp.evalValue(`(() => {
-      const canvases = Array.from(document.querySelectorAll('canvas'));
-      const primary = document.querySelector('[data-hero-canvas]') || canvases[0];
-      if (!primary) return { found: false, count: 0 };
-      primary.setAttribute('data-verify-canvas-target', '1');
-      const rect = primary.getBoundingClientRect();
+      const hero = document.querySelector('[data-hero-canvas]');
+      const grade = document.querySelector('[data-grade-canvas]');
+      if (!hero || !grade) return { found: false };
+      hero.setAttribute('data-verify-canvas-target', '1');
+      const rect = hero.getBoundingClientRect();
       return {
         found: true,
-        count: canvases.length,
-        width: primary.width,
-        height: primary.height,
+        heroSize: [hero.width, hero.height],
+        gradeSize: [grade.width, grade.height],
         rect: {
           x: Math.max(0, Math.floor(rect.left)),
           y: Math.max(0, Math.floor(rect.top)),
           width: Math.floor(rect.width),
           height: Math.floor(rect.height),
         },
-        allHaveDimensions: canvases.every((c) => c.width > 0 && c.height > 0),
       };
     })()`);
 
-    let canvasPixelAudit = { nonUniform: false, isolated: true };
+    let heroPixelAudit = { nonUniform: false, isolated: true };
     if (canvasInfo.found && canvasInfo.rect.width > 0 && canvasInfo.rect.height > 0) {
       await cdp.evalValue(`(() => {
         const s = document.createElement('style');
@@ -775,7 +852,7 @@ async function main() {
         s.textContent = '* { visibility: hidden !important; } [data-verify-canvas-target] { visibility: visible !important; }';
         document.head.appendChild(s);
       })()`);
-      await waitForSettle(cdp, 60);
+      await waitForSettle(cdp, 80);
       try {
         const clipShot = await cdp.send('Page.captureScreenshot', {
           format: 'png',
@@ -787,7 +864,7 @@ async function main() {
             scale: 1,
           },
         });
-        canvasPixelAudit = {
+        heroPixelAudit = {
           ...analyzePngPixels(Buffer.from(clipShot.data, 'base64')),
           isolated: true,
         };
@@ -799,68 +876,141 @@ async function main() {
       }
     }
 
-    report.checks.webglCanvas = {
+    report.checks.webglCanvases = {
       ok:
         Boolean(canvasInfo.found) &&
-        canvasInfo.width > 0 &&
-        canvasInfo.height > 0 &&
-        Boolean(canvasInfo.allHaveDimensions) &&
-        Boolean(canvasPixelAudit.nonUniform),
+        canvasInfo.heroSize[0] > 0 &&
+        canvasInfo.heroSize[1] > 0 &&
+        canvasInfo.gradeSize[0] > 0 &&
+        canvasInfo.gradeSize[1] > 0 &&
+        Boolean(heroPixelAudit.nonUniform),
       canvasInfo,
-      pixels: canvasPixelAudit,
+      heroPixels: heroPixelAudit,
     };
 
-    // Check 3: Section landmarks count (>= minSections)
+    // Check 4: Section landmarks (5 Acts) + exact 7 experience roles
     const sectionAudit = await cdp.evalValue(`(() => {
       const sections = Array.from(document.querySelectorAll('section'));
-      return sections.map((s, idx) => ({
-        index: idx,
-        id: s.id || null,
-        heading: s.querySelector('h1,h2,h3')?.textContent?.trim() || null,
-        height: Math.round(s.getBoundingClientRect().height),
-      }));
+      const worksCount = document.querySelectorAll('.film-plate').length;
+      const expCount = document.querySelectorAll('.exp-row').length;
+      return {
+        sections: sections.map((s, idx) => ({
+          index: idx,
+          id: s.id || null,
+          heading: s.querySelector('h1,h2')?.textContent?.trim() || null,
+          height: Math.round(s.getBoundingClientRect().height),
+        })),
+        worksCount,
+        expCount,
+      };
     })()`);
+
     report.checks.sectionLandmarks = {
       ok:
-        sectionAudit.length >= opts.minSections &&
-        sectionAudit.every((s) => s.height > 0),
-      requiredMin: opts.minSections,
-      foundCount: sectionAudit.length,
-      sections: sectionAudit,
+        sectionAudit.sections.length === opts.minSections &&
+        sectionAudit.sections.every((s) => s.height > 0) &&
+        sectionAudit.worksCount === 6 &&
+        sectionAudit.expCount === 7,
+      ...sectionAudit,
     };
 
-    // Check 4: Theme toggle (dark -> light -> reload persistence -> dark)
-    const beforeTheme = await cdp.evalValue(`(() => {
-      const cs = getComputedStyle(document.documentElement);
-      const bodyCs = getComputedStyle(document.body);
-      return {
-        theme: document.documentElement.dataset.theme,
-        bgVar: cs.getPropertyValue('--bg-canvas').trim() || cs.getPropertyValue('--bg').trim(),
-        bodyBg: bodyCs.backgroundColor,
-        stored: localStorage.getItem('yasin-theme'),
-      };
-    })()`);
-
-    const clickedLight = await cdp.evalValue(`(() => {
-      const btn = document.querySelector('[data-theme-toggle]') || document.querySelector('button[aria-label*="theme" i]');
-      if (!btn) return false;
-      btn.click();
-      return true;
-    })()`);
+    // Capture Section Screenshots (Works, Grade Lab, About+Experience)
+    await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
     await waitForSettle(cdp, 250);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '03-desktop-1440-dark-works.png'));
 
-    const afterLight = await cdp.evalValue(`(() => {
-      const cs = getComputedStyle(document.documentElement);
-      const bodyCs = getComputedStyle(document.body);
+    await cdp.evalValue(`document.getElementById('grade')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 350);
+
+    // Check 5: Interactive Grade Lab — cycle all 6 brand word tabs + keyboard split slider
+    const brandSwitch = await cdp.evalValue(`(async () => {
+      const tabs = Array.from(document.querySelectorAll('[data-brand-world]'));
+      const panel = document.querySelector('[data-brand-world-panel]');
+      const splitEl = document.querySelector('[data-grade-split]');
+      if (tabs.length !== 6 || !panel || !splitEl) {
+        return { ok: false, reason: 'Expected 6 brand tabs, panel, and split slider' };
+      }
+
+      const visited = [];
+      for (const tab of tabs) {
+        tab.click();
+        await new Promise((r) => setTimeout(r, 120));
+        visited.push({
+          id: tab.dataset.brandWorld,
+          active: tab.getAttribute('aria-selected') === 'true',
+          panelBrand: panel.dataset.activeBrand,
+          text: panel.textContent.trim().slice(0, 72),
+        });
+      }
+
+      // Return to Breville (rich warm kitchen plate) for Grade Lab screenshot
+      const brevilleTab = tabs.find((t) => t.dataset.brandWorld === 'breville');
+      brevilleTab?.click();
+      await new Promise((r) => setTimeout(r, 280));
+
+      const beforeSplit = Number(splitEl.getAttribute('aria-valuenow'));
+      splitEl.focus();
+      splitEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 140));
+      const afterSplit = Number(splitEl.getAttribute('aria-valuenow'));
+
       return {
-        theme: document.documentElement.dataset.theme,
-        bgVar: cs.getPropertyValue('--bg-canvas').trim() || cs.getPropertyValue('--bg').trim(),
-        bodyBg: bodyCs.backgroundColor,
-        stored: localStorage.getItem('yasin-theme'),
+        ok:
+          visited.length === 6 &&
+          visited.every((v) => v.active && v.panelBrand === v.id) &&
+          afterSplit > beforeSplit,
+        visited,
+        beforeSplit,
+        afterSplit,
       };
     })()`);
+    report.checks.gradeLabInteractive = brandSwitch;
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '04-desktop-1440-dark-grade.png'));
 
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '02-desktop-1440-light.png'));
+    // Scroll to About + Experience + Closing and capture closing too
+    await cdp.evalValue(`document.getElementById('about')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 250);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '05-desktop-1440-dark-about.png'));
+
+    // Full-page desktop dark proof
+    await cdp.evalValue(`window.scrollTo(0, 0)`);
+    await waitForSettle(cdp, 220);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '07-desktop-1440-dark-full.png', true));
+
+    // Check 6: Offscreen 0 rAF/sec proof (scroll all the way to footer where both WebGL2 canvases are offscreen)
+    await cdp.evalValue(`window.scrollTo(0, document.documentElement.scrollHeight)`);
+    await waitForSettle(cdp, 400);
+    const offscreenRafDelta = await cdp.evalValue(`(async () => {
+      const start = window.__verifyRafCalls || 0;
+      await new Promise((r) => setTimeout(r, 750));
+      const end = window.__verifyRafCalls || 0;
+      return { start, end, delta: end - start };
+    })()`);
+    report.checks.offscreenZeroRaf = {
+      ok: offscreenRafDelta.delta === 0,
+      ...offscreenRafDelta,
+    };
+
+    // Check 7: Theme toggle (dark #0a0a0b -> light #f6f5f2 -> reload persistence -> dark)
+    await cdp.evalValue(`window.scrollTo(0, 0)`);
+    await waitForSettle(cdp, 220);
+
+    const beforeTheme = await cdp.evalValue(`(() => ({
+      theme: document.documentElement.dataset.theme,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      stored: localStorage.getItem('yasin-theme'),
+    }))()`);
+
+    await cdp.evalValue(`document.querySelector('[data-theme-toggle]')?.click()`);
+    await waitForSettle(cdp, 280);
+
+    const afterLight = await cdp.evalValue(`(() => ({
+      theme: document.documentElement.dataset.theme,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      stored: localStorage.getItem('yasin-theme'),
+    }))()`);
+
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '02-desktop-1440-light-hero.png'));
 
     await navigateAndWait(cdp, httpServer.baseUrl);
     const persistedLight = await cdp.evalValue(`({
@@ -868,27 +1018,19 @@ async function main() {
       stored: localStorage.getItem('yasin-theme'),
     })`);
 
-    await cdp.evalValue(`(() => {
-      const btn = document.querySelector('[data-theme-toggle]') || document.querySelector('button[aria-label*="theme" i]');
-      if (btn) btn.click();
-    })()`);
-    await waitForSettle(cdp, 220);
+    await cdp.evalValue(`document.querySelector('[data-theme-toggle]')?.click()`);
+    await waitForSettle(cdp, 240);
 
     const backToDark = await cdp.evalValue(`({
       theme: document.documentElement.dataset.theme,
       stored: localStorage.getItem('yasin-theme'),
     })`);
 
-    const cssVarChanged =
-      !beforeTheme.bgVar || !afterLight.bgVar || beforeTheme.bgVar !== afterLight.bgVar;
-
     report.checks.themeToggle = {
       ok:
-        clickedLight &&
         beforeTheme.theme === 'dark' &&
         afterLight.theme === 'light' &&
         afterLight.bodyBg !== beforeTheme.bodyBg &&
-        cssVarChanged &&
         afterLight.stored === 'light' &&
         persistedLight.theme === 'light' &&
         backToDark.theme === 'dark' &&
@@ -899,160 +1041,36 @@ async function main() {
       backToDark,
     };
 
-    // Check 5: Interactive Work View toggle (visual <-> index)
-    const workToggle = await cdp.evalValue(`(() => {
-      const idxBtn = document.querySelector('[data-work-view="index"]');
-      const visBtn = document.querySelector('[data-work-view="visual"]');
-      const container = document.querySelector('[data-works-container]');
-      if (!idxBtn || !visBtn || !container) return { ok: false, reason: 'Missing work view elements' };
+    // Check 8: Click-to-play Bose (mWx6C7vl9OE) cinema modal + focus retention on [data-modal-close] + Escape close
+    await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 180);
 
-      const initialView = container.dataset.view;
-      idxBtn.click();
-      const indexView = container.dataset.view;
-      const indexPressed = idxBtn.getAttribute('aria-pressed') === 'true' || idxBtn.dataset.active === 'true';
-
-      visBtn.click();
-      const visualView = container.dataset.view;
-      const visualPressed = visBtn.getAttribute('aria-pressed') === 'true' || visBtn.dataset.active === 'true';
-
-      return {
-        ok: indexView === 'index' && indexPressed && visualView === 'visual' && visualPressed,
-        initialView,
-        indexView,
-        visualView,
-      };
-    })()`);
-    report.checks.workViewToggle = workToggle;
-
-    // Check 6: Interactive Brand World switcher
-    const brandSwitch = await cdp.evalValue(`(() => {
-      const tabs = Array.from(document.querySelectorAll('[data-brand-world]'));
-      const panel = document.querySelector('[data-brand-world-panel]');
-      if (tabs.length < 2 || !panel) return { ok: false, reason: 'Need >=2 [data-brand-world] tabs and [data-brand-world-panel]' };
-
-      const beforeActive = tabs.find((t) => t.getAttribute('aria-selected') === 'true' || t.dataset.active === 'true')?.dataset.brandWorld || null;
-      const beforeText = panel.textContent.trim().slice(0, 120);
-      const targetTab = tabs.find((t) => t.dataset.brandWorld !== beforeActive) || tabs[1];
-      targetTab.click();
-
-      const afterActive = targetTab.getAttribute('aria-selected') === 'true' || targetTab.dataset.active === 'true';
-      const afterBrand = panel.dataset.activeBrand || targetTab.dataset.brandWorld;
-      const afterText = panel.textContent.trim().slice(0, 120);
-
-      return {
-        ok: afterActive && afterBrand !== beforeActive && afterText !== beforeText,
-        tabCount: tabs.length,
-        beforeActive,
-        afterBrand,
-      };
-    })()`);
-    report.checks.brandWorldSwitcher = brandSwitch;
-
-    // Check 7: Case-study modal open + Escape close + focus restoration
-    const modalOpenInfo = await cdp.evalValue(`(() => {
-      const triggers = Array.from(document.querySelectorAll('[data-project-open]')).filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      });
-      const trigger = triggers[0];
-      if (!trigger) return { ok: false, reason: 'No visible [data-project-open] button found' };
-      trigger.dataset.verifyFocusMarker = 'trigger-origin';
+    const boseModalOpen = await cdp.evalValue(`(() => {
+      const trigger = document.querySelector('.film-triptych__btn[data-project-open="work-bose"]');
+      if (!trigger) return { ok: false, reason: 'Missing Bose triptych trigger' };
+      trigger.dataset.verifyFocusMarker = 'bose-triptych-origin';
       trigger.focus();
       trigger.click();
 
-      const dialog = document.querySelector('[data-case-modal][role="dialog"]') || document.querySelector('[role="dialog"]');
-      if (!dialog) return { ok: false, reason: 'Dialog element missing after click' };
-      const rect = dialog.getBoundingClientRect();
-      const visible = rect.width > 0 && rect.height > 0 && !dialog.closest('[hidden]');
+      const dialog = document.querySelector('[data-case-modal][role="dialog"]');
+      const playBtn = dialog?.querySelector('[data-modal-play]');
+      const preIframeCount = document.querySelectorAll('iframe').length;
       return {
-        ok: visible,
-        projectId: trigger.dataset.projectOpen,
-        dialogHeight: Math.round(rect.height),
+        ok: Boolean(dialog && playBtn) && preIframeCount === 0,
+        preIframeCount,
       };
     })()`);
 
-    if (modalOpenInfo.ok) {
-      await waitForSettle(cdp, 180);
-      report.screenshots.push(await saveShot(cdp, opts.shotsDir, '05-modal-open-dark.png'));
-      await cdp.send('Input.dispatchKeyEvent', {
-        type: 'keyDown',
-        key: 'Escape',
-        code: 'Escape',
-        windowsVirtualKeyCode: 27,
-        nativeVirtualKeyCode: 27,
-      });
-      await cdp.send('Input.dispatchKeyEvent', {
-        type: 'keyUp',
-        key: 'Escape',
-        code: 'Escape',
-        windowsVirtualKeyCode: 27,
-        nativeVirtualKeyCode: 27,
-      });
-      await waitForSettle(cdp, 180);
-    }
+    await waitForSettle(cdp, 200);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '06-desktop-1440-dark-bose-modal.png'));
 
-    const modalCloseInfo = await cdp.evalValue(`(() => {
-      const dialog = document.querySelector('[data-case-modal][role="dialog"]') || document.querySelector('[role="dialog"]');
-      const rect = dialog ? dialog.getBoundingClientRect() : { width: 0, height: 0 };
-      const closed = !dialog || rect.height === 0 || Boolean(dialog.closest('[hidden]'));
-      const focusReturned = document.activeElement?.dataset?.verifyFocusMarker === 'trigger-origin';
-      return { closed, focusReturned, activeTag: document.activeElement?.tagName || null };
-    })()`);
-
-    report.checks.caseStudyModal = {
-      ok: Boolean(modalOpenInfo.ok) && modalCloseInfo.closed && modalCloseInfo.focusReturned,
-      open: modalOpenInfo,
-      close: modalCloseInfo,
-    };
-
-    // Check 7b: Published count (6 published), compact #works, Bose YouTube modal embed + Escape close
-    const boseRailInfo = await cdp.evalValue(`(() => {
-      const worksSec = document.querySelector('#works');
-      const rail = document.querySelector('.work-stage-rail');
-      const railHead = document.querySelector('.work-rail-head')?.textContent?.trim() || '';
-      const selectBtn = document.querySelector('[data-project-select="work-bose"]');
-      if (!worksSec || !rail || !selectBtn) {
-        return { ok: false, reason: 'Missing #works, .work-stage-rail, or work-bose selector' };
-      }
-      const worksHeight = Math.round(worksSec.getBoundingClientRect().height);
-      selectBtn.click();
-      const preview = document.querySelector('[data-work-stage-preview]');
-      const activeProject = preview?.dataset?.activeProject || null;
-      const posterImg = preview?.querySelector('img');
-      return {
-        ok: railHead.includes('6 published') && worksHeight <= 900 && activeProject === 'work-bose',
-        railHead,
-        worksHeight,
-        activeProject,
-        posterSrc: posterImg?.getAttribute('src') || null,
-      };
-    })()`);
-
-    await waitForSettle(cdp, 250);
-
-    const bosePosterLoaded = await cdp.evalValue(`(() => {
-      const img = document.querySelector('[data-work-stage-preview] img');
-      if (!img) return { ok: false, reason: 'Missing poster image' };
-      return {
-        ok: img.complete && img.naturalWidth === 1280 && img.naturalHeight === 720,
-        naturalWidth: img.naturalWidth,
-        naturalHeight: img.naturalHeight,
-      };
-    })()`);
-
-    const boseModalPlayInfo = await cdp.evalValue(`(() => {
-      const trigger = document.querySelector('[data-work-stage-preview] [data-project-open="work-bose"]');
-      if (!trigger) return { ok: false, reason: 'Missing work-bose stage open trigger' };
-      trigger.dataset.verifyFocusMarker = 'bose-trigger-origin';
-      trigger.focus();
-      trigger.click();
-
+    const boseModalPlay = await cdp.evalValue(`(() => {
       const playBtn = document.querySelector('[data-case-modal] [data-modal-play]');
-      if (!playBtn) return { ok: false, reason: 'Missing [data-modal-play] inside work-bose modal' };
+      if (!playBtn) return { ok: false, reason: 'Missing [data-modal-play]' };
       playBtn.click();
 
-      const iframe = document.querySelector('[data-case-modal] iframe.case-modal__iframe');
-      if (!iframe) return { ok: false, reason: 'YouTube iframe did not mount after play click' };
+      const iframe = document.querySelector('[data-case-modal] iframe.cinema-modal__iframe');
+      if (!iframe) return { ok: false, reason: 'YouTube iframe did not mount' };
       const rect = iframe.getBoundingClientRect();
       const focusOnClose = document.activeElement?.hasAttribute('data-modal-close') || false;
       return {
@@ -1062,15 +1080,13 @@ async function main() {
           rect.height > 0 &&
           focusOnClose,
         iframeSrc: iframe.src,
-        iframeWidth: Math.round(rect.width),
-        iframeHeight: Math.round(rect.height),
+        iframeSize: [Math.round(rect.width), Math.round(rect.height)],
         focusOnClose,
-        activeTag: document.activeElement?.tagName || null,
       };
     })()`);
 
-    if (boseModalPlayInfo.ok) {
-      await waitForSettle(cdp, 250);
+    if (boseModalPlay.ok) {
+      await waitForSettle(cdp, 200);
       await cdp.send('Input.dispatchKeyEvent', {
         type: 'keyDown',
         key: 'Escape',
@@ -1085,50 +1101,46 @@ async function main() {
         windowsVirtualKeyCode: 27,
         nativeVirtualKeyCode: 27,
       });
-      await waitForSettle(cdp, 200);
+      await waitForSettle(cdp, 180);
     }
 
-    const boseModalCloseInfo = await cdp.evalValue(`(() => {
+    const boseModalClose = await cdp.evalValue(`(() => {
       const dialog = document.querySelector('[data-case-modal][role="dialog"]');
       const rect = dialog ? dialog.getBoundingClientRect() : { width: 0, height: 0 };
       const closed = !dialog || rect.height === 0 || Boolean(dialog.closest('[hidden]'));
       const remainingIframes = document.querySelectorAll('iframe').length;
-      const focusReturned = document.activeElement?.dataset?.verifyFocusMarker === 'bose-trigger-origin';
+      const focusReturned = document.activeElement?.dataset?.verifyFocusMarker === 'bose-triptych-origin';
       return { closed, remainingIframes, focusReturned };
     })()`);
 
-    report.checks.boseCommercialModal = {
+    report.checks.boseCinemaModal = {
       ok:
-        Boolean(boseRailInfo.ok) &&
-        Boolean(bosePosterLoaded.ok) &&
-        Boolean(boseModalPlayInfo.ok) &&
-        boseModalCloseInfo.closed &&
-        boseModalCloseInfo.remainingIframes === 0 &&
-        boseModalCloseInfo.focusReturned,
-      rail: boseRailInfo,
-      poster: bosePosterLoaded,
-      play: boseModalPlayInfo,
-      close: boseModalCloseInfo,
+        Boolean(boseModalOpen.ok) &&
+        Boolean(boseModalPlay.ok) &&
+        boseModalClose.closed &&
+        boseModalClose.remainingIframes === 0 &&
+        boseModalClose.focusReturned,
+      open: boseModalOpen,
+      play: boseModalPlay,
+      close: boseModalClose,
     };
 
-    // Check 8: prefers-reduced-motion: reduce
+    // Check 9: prefers-reduced-motion: reduce
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     await navigateAndWait(cdp, httpServer.baseUrl);
-
     const reducedMotionInfo = await cdp.evalValue(`(() => ({
       matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
     }))()`);
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '06-reduced-motion-dark.png'));
     report.checks.reducedMotion = {
       ok: reducedMotionInfo.matches && reducedMotionInfo.scrollWidth <= reducedMotionInfo.innerWidth,
       ...reducedMotionInfo,
     };
 
-    // Check 9: Zero runtime/network errors
+    // Check 10: Zero runtime/network errors
     report.checks.zeroRuntimeErrors = {
       ok:
         report.errors.consoleErrors.length === 0 &&
@@ -1149,7 +1161,7 @@ async function main() {
       try {
         await cdp.send('Browser.close');
       } catch {
-        // ignore if already closing
+        // ignore
       }
       cdp.close();
     }
@@ -1157,13 +1169,13 @@ async function main() {
     try {
       if (proc.exitCode === null) proc.kill();
     } catch {
-      // already exited
+      // ignore
     }
     await httpServer.close();
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true });
     } catch {
-      // ignore locked file cleanup races on Windows
+      // ignore
     }
   }
 
@@ -1179,7 +1191,7 @@ function finish(report, shotsDir) {
       'utf8',
     );
   } catch {
-    // ignore report write failure
+    // ignore
   }
   console.log(JSON.stringify(report, null, 2));
   process.exit(report.status === 'PASS' ? 0 : 1);

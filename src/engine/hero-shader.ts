@@ -846,48 +846,48 @@ function rasterizeWordmark(
   ctx.textBaseline = 'alphabetic';
 
   if (isNarrow) {
-    // Stacked monumental 2-line YA / SIN so narrow viewports never look tiny or crushed
-    const lines = ['YA', 'SIN'] as const;
+    // Stacked monumental 2-line Yas / sin echoing bleed.build's Ble / ed mobile poster
+    const lines = ['Yas', 'sin'] as const;
     const baseSize = 100;
     const trackRatio = -0.052;
-    ctx.font = `700 ${baseSize}px ${fontStack}`;
+    ctx.font = `640 ${baseSize}px ${fontStack}`;
     const widestBase = Math.max(
       measureTrackedLine(ctx, lines[0], baseSize * trackRatio),
       measureTrackedLine(ctx, lines[1], baseSize * trackRatio),
     );
-    const maxW = cssW * 0.9;
+    const maxW = cssW * 0.92;
     const maxH = cssH * 0.84;
     const byWidth = (maxW / Math.max(widestBase, 1)) * baseSize;
-    const byHeight = maxH / 1.54;
-    const fontSize = Math.max(48, Math.min(byWidth, byHeight));
+    const byHeight = maxH / 1.56;
+    const fontSize = Math.max(54, Math.min(byWidth, byHeight));
     const tracking = fontSize * trackRatio;
 
-    ctx.font = `700 ${fontSize}px ${fontStack}`;
+    ctx.font = `640 ${fontSize}px ${fontStack}`;
     const m = ctx.measureText('Y');
-    const capH = m.actualBoundingBoxAscent || fontSize * 0.73;
-    const lineStep = capH * 1.07;
+    const capH = m.actualBoundingBoxAscent || fontSize * 0.72;
+    const lineStep = capH * 1.04;
     const totalBlockH = capH + lineStep;
     const topY = (cssH - totalBlockH) * 0.5 + capH;
 
     drawTrackedLine(ctx, lines[0], cssW * 0.5, topY, tracking);
     drawTrackedLine(ctx, lines[1], cssW * 0.5, topY + lineStep, tracking);
   } else {
-    // Single-line full-bleed monumental YASIN on desktop
-    const word = 'YASIN';
+    // Single-line full-bleed monumental Yassin echoing bleed.build's 640-weight wordmark
+    const word = 'Yassin';
     const baseSize = 100;
-    const trackRatio = -0.054;
-    ctx.font = `700 ${baseSize}px ${fontStack}`;
+    const trackRatio = -0.052;
+    ctx.font = `640 ${baseSize}px ${fontStack}`;
     const baseW = measureTrackedLine(ctx, word, baseSize * trackRatio);
-    const targetW = cssW * 0.945;
+    const targetW = cssW * 0.955;
     const byWidth = (targetW / Math.max(baseW, 1)) * baseSize;
-    const byHeight = (cssH * 0.82) / 0.73;
-    const fontSize = Math.max(64, Math.min(byWidth, byHeight));
+    const byHeight = (cssH * 0.82) / 0.72;
+    const fontSize = Math.max(68, Math.min(byWidth, byHeight));
     const tracking = fontSize * trackRatio;
 
-    ctx.font = `700 ${fontSize}px ${fontStack}`;
+    ctx.font = `640 ${fontSize}px ${fontStack}`;
     const m = ctx.measureText('Y');
-    const capH = m.actualBoundingBoxAscent || fontSize * 0.73;
-    const baselineY = (cssH + capH) * 0.5 - fontSize * 0.01;
+    const capH = m.actualBoundingBoxAscent || fontSize * 0.72;
+    const baselineY = (cssH + capH) * 0.5 - fontSize * 0.015;
     drawTrackedLine(ctx, word, cssW * 0.5, baselineY, tracking);
   }
 
@@ -1032,10 +1032,10 @@ export function createHeroShader(
 
   function restingPose(): [number, number] {
     if (cssW < 640) {
-      return [cssW * 0.56, cssH * 0.48];
+      return [cssW * 0.62, cssH * 0.54];
     }
-    // Rest asymmetrically near S/I so YASIN reads effortlessly in < 1 second
-    return [cssW * 0.605, cssH * 0.49];
+    // Rest asymmetrically over second s / i so Yassin reads instantly on frame 1
+    return [cssW * 0.655, cssH * 0.54];
   }
 
   function seedInitialWet(cx: number, cy: number): void {
@@ -1189,7 +1189,7 @@ export function createHeroShader(
   function render2dFallback(): void {
     if (!ctx2d) return;
     const isLight = theme === 'light';
-    const bg = isLight ? '#f6f5f2' : '#0c0c0d';
+    const bg = isLight ? '#f6f5f2' : '#0a0a0b';
     const ink = isLight ? '#121213' : '#f3efe6';
     const red = isLight ? '#d31b29' : '#e12631';
 
@@ -1325,7 +1325,7 @@ export function createHeroShader(
     }
 
     const dark = theme === 'dark';
-    const bgCol = hexToRgb(dark ? '#0c0c0d' : '#f6f5f2');
+    const bgCol = hexToRgb(dark ? '#0a0a0b' : '#f6f5f2');
     const inkCol = hexToRgb(dark ? '#f3efe6' : '#121213');
     const redCol = hexToRgb(dark ? '#e12631' : '#d31b29');
     const amberCol = hexToRgb(dark ? '#ee6e2b' : '#c94c14');
@@ -1342,7 +1342,7 @@ export function createHeroShader(
 
     gl.bindVertexArray(vao);
 
-    // Pass 1: PAPER — wordmark + EDT capillary ink bleed / halation + baked RGB caustics -> artTex FBO
+    // Pass 1: PAPER, wordmark + EDT capillary ink bleed / halation + baked RGB caustics -> artTex FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, artTex, 0);
     gl.viewport(0, 0, pw, ph);
@@ -1373,7 +1373,7 @@ export function createHeroShader(
     gl.uniform1i(paperProg.loc('tLight'), 2);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // Pass 2: LENS — 12-sample spectral Snell refraction + Beer-Lambert dye + dual softbox Fresnel -> Screen
+    // Pass 2: LENS, 12-sample spectral Snell refraction + Beer-Lambert dye + dual softbox Fresnel -> Screen
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, pw, ph);
     gl.useProgram(lensProg.program);
@@ -1548,7 +1548,7 @@ export function createHeroShader(
             inView = latest ? latest.isIntersecting : true;
             syncLoop();
           },
-          { rootMargin: '120px 0px' },
+          { rootMargin: '0px' },
         )
       : null;
   intersectionObserver?.observe(canvas);

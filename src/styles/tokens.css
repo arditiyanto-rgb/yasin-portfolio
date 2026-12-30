@@ -1,11 +1,10 @@
 /*
- * Design tokens — Obsidian Darkroom (dark) & Warm Archival Paper (light).
- * Inspired by bleed.build's print-press & darkroom instrument grammar:
- * near-neutral matte surfaces, razor-crisp 1px hairlines, one Blood Red accent,
- * metric-matched variable typography, and zero glass blur or glow bloat.
+ * Design tokens: Obsidian Darkroom (#0a0a0b default) & Archival Limestone (#f6f5f2 light).
+ * Modeled on bleed.build's print-press & darkroom instrument grammar:
+ * matte neutral surfaces, razor-thin 1px hairlines, corner crop marks,
+ * one Blood Red accent, metric-matched Inter Variable typography, zero backdrop blur.
  */
 
-/* Metric-matched fallback for Inter 4.001 (upm 2048, ascender 1984, descender -494, lineGap 0) */
 @font-face {
   font-family: 'Inter Fallback';
   src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
@@ -16,61 +15,32 @@
 }
 
 :root {
-  /* Blood red primitive ramp (OKLCH source, sRGB hex shipped) */
-  --red-50: #fff4f4;   /* oklch(0.975 0.012 17) */
-  --red-100: #ffe5e6;  /* oklch(0.945 0.030 17) */
-  --red-200: #ffcbcb;  /* oklch(0.890 0.062 18) */
-  --red-300: #ffa4a2;  /* oklch(0.810 0.110 21) */
-  --red-400: #fb7b78;  /* oklch(0.730 0.158 23) */
-  --red-500: #f54748;  /* oklch(0.650 0.210 25) */
-  --red-600: #e12631;  /* oklch(0.587 0.218 25) */
-  --red-700: #d31b29;  /* oklch(0.555 0.213 25) */
-  --red-800: #b71824;  /* oklch(0.500 0.190 25) */
-  --red-900: #94151f;  /* oklch(0.430 0.160 24) */
-  --red-950: #621418;  /* oklch(0.330 0.110 23) */
-
-  /* Typography */
-  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   --font-features: 'calt' 1, 'kern' 1;
 
-  /* Layout & architectural rhythm */
-  --gutter: clamp(20px, 2.22vw, 32px);
-  --max: 1440px;
-  --sec-gap: clamp(96px, 12vw, 184px);
+  --gut: 32px;
+  --max: 1480px;
+  --sec-gap: clamp(112px, 12.5vw, 196px);
   --topbar-h: 56px;
 
-  /* Trimmed radii (zero soft pill bloat) */
   --radius-xs: 2px;
   --radius-sm: 4px;
-  --radius-md: 6px;
 
-  /* Stacking layers */
   --z-base: 1;
-  --z-stage: 10;
   --z-nav: 40;
   --z-modal: 200;
   --z-skip: 999;
 
-  /* Motion — 21-stop spring & critically damped settle */
-  --spring: linear(
-    0, 0.012, 0.046, 0.1, 0.172, 0.258, 0.354, 0.456, 0.56, 0.662, 0.758,
-    0.844, 0.918, 0.978, 1.022, 1.048, 1.056, 1.05, 1.036, 1.018, 1
-  );
+  /* Bleed 21-stop critically damped spring */
   --spring-damped: linear(
     0, 0.0788 5%, 0.2362 10%, 0.4032 15%, 0.5513 20%, 0.6715 25%,
     0.7644 30%, 0.8336 35%, 0.884 40%, 0.92 45%, 0.9453 50%,
     0.963 55%, 0.9753 60%, 0.9836 65%, 0.9893 70%, 0.9932 75%,
     0.9958 80%, 0.9975 85%, 0.9987 90%, 0.9995 95%, 1
   );
-  --dur-fast: 150ms;
-  --dur-mid: 280ms;
-  --dur-spring: 420ms;
-
-  /* Dynamic brand-world accents updated by Grade Lab */
-  --brand-primary: var(--red-600);
-  --brand-accent: #9aa4b2;
-  --brand-canvas: #0c0c0d;
+  --dur-fast: 160ms;
+  --dur-mid: 320ms;
 }
 
 /* ================================================================== Dark (Default) */
@@ -79,100 +49,89 @@ html[data-theme='dark'],
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0c0c0d;
-  --bg-elev: #121213;
-  --bg-subtle: #18181a;
-  --bg-hover: #202023;
+  --bg: #0a0a0b;
+  --panel: #111113;
+  --panel-hover: #18181b;
 
   --ink: #f3efe6;
-  --ink-2: rgba(243, 239, 230, 0.72);
-  --ink-dim: rgba(243, 239, 230, 0.52);
-  --ink-faint: rgba(243, 239, 230, 0.34);
+  --ink-2: rgb(243 239 230 / 0.78);
+  --dim: rgb(243 239 230 / 0.54);
+  --faint: rgb(243 239 230 / 0.34);
 
-  --line: rgba(243, 239, 230, 0.12);
-  --line-strong: rgba(243, 239, 230, 0.24);
+  --line: rgb(243 239 230 / 0.14);
+  --line-strong: rgb(243 239 230 / 0.28);
+  --tick: rgb(243 239 230 / 0.44);
 
   --accent: #e12631;
-  --accent-hover: #f0323d;
-  --accent-press: #b81522;
+  --accent-hover: #cb1c29;
+  --accent-press: #af1822;
   --accent-ink: #ffffff;
   --accent-text: #fb7b78;
   --focus: #fb7b78;
 
-  --crop: rgba(243, 239, 230, 0.28);
-  --scrim: rgba(6, 6, 7, 0.76);
+  --scrim: rgb(5 5 6 / 0.84);
 
-  /* Compatibility aliases */
+  /* Compatibility alias for verification scripts */
   --bg-canvas: var(--bg);
-  --ink-primary: var(--ink);
-  --ink-secondary: var(--ink-2);
-  --ink-muted: var(--ink-dim);
-  --hairline: var(--line);
-  --focus-ring: var(--focus);
 }
 
-/* ================================================================== Light */
+/* ================================================================== Light (Archival Limestone) */
 html[data-theme='light'],
 [data-theme='light'] {
   color-scheme: light;
 
   --bg: #f6f5f2;
-  --bg-elev: #ffffff;
-  --bg-subtle: #edeae3;
-  --bg-hover: #e4e0d7;
+  --panel: #ffffff;
+  --panel-hover: #ece9e2;
 
   --ink: #121213;
-  --ink-2: rgba(18, 18, 19, 0.74);
-  --ink-dim: rgba(18, 18, 19, 0.58);
-  --ink-faint: rgba(18, 18, 19, 0.36);
+  --ink-2: rgb(18 18 19 / 0.78);
+  --dim: rgb(18 18 19 / 0.6);
+  --faint: rgb(18 18 19 / 0.38);
 
-  --line: rgba(18, 18, 19, 0.12);
-  --line-strong: rgba(18, 18, 19, 0.24);
+  --line: rgb(18 18 19 / 0.15);
+  --line-strong: rgb(18 18 19 / 0.3);
+  --tick: rgb(18 18 19 / 0.46);
 
   --accent: #d31b29;
-  --accent-hover: #b81522;
-  --accent-press: #94151f;
+  --accent-hover: #bd1323;
+  --accent-press: #a5101d;
   --accent-ink: #ffffff;
   --accent-text: #b71824;
   --focus: #d31b29;
 
-  --crop: rgba(18, 18, 19, 0.28);
-  --scrim: rgba(18, 18, 19, 0.42);
+  --scrim: rgb(18 18 19 / 0.46);
 
-  /* Compatibility aliases */
   --bg-canvas: var(--bg);
-  --ink-primary: var(--ink);
-  --ink-secondary: var(--ink-2);
-  --ink-muted: var(--ink-dim);
-  --hairline: var(--line);
-  --focus-ring: var(--focus);
 }
 
 @media (prefers-contrast: more) {
   :root,
   html[data-theme='dark'],
   [data-theme='dark'] {
-    --ink-2: rgba(243, 239, 230, 0.88);
-    --ink-dim: rgba(243, 239, 230, 0.72);
-    --ink-faint: rgba(243, 239, 230, 0.56);
-    --line: rgba(243, 239, 230, 0.28);
-    --line-strong: rgba(243, 239, 230, 0.48);
-    --crop: rgba(243, 239, 230, 0.54);
+    --dim: rgb(243 239 230 / 0.76);
+    --line: rgb(243 239 230 / 0.3);
+    --tick: rgb(243 239 230 / 0.66);
   }
 
   html[data-theme='light'],
   [data-theme='light'] {
-    --ink-2: rgba(18, 18, 19, 0.88);
-    --ink-dim: rgba(18, 18, 19, 0.74);
-    --ink-faint: rgba(18, 18, 19, 0.58);
-    --line: rgba(18, 18, 19, 0.28);
-    --line-strong: rgba(18, 18, 19, 0.48);
-    --crop: rgba(18, 18, 19, 0.54);
+    --dim: rgb(18 18 19 / 0.76);
+    --line: rgb(18 18 19 / 0.3);
+    --tick: rgb(18 18 19 / 0.66);
   }
 }
 
 @media (max-width: 900px) {
   :root {
-    --sec-gap: clamp(72px, 11vw, 112px);
+    --gut: 20px;
+    --sec-gap: 88px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gut: 16px;
+    --topbar-h: 52px;
   }
 }
