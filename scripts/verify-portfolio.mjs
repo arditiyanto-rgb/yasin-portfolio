@@ -146,6 +146,18 @@ function auditDistAssets() {
 
   const hasMonoFontFile = fileEntries.some((f) => /jetbrains|mono/i.test(f.path));
 
+  const TEXT_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.txt', '.json', '.webmanifest', '.svg']);
+  const monoTextHits = [];
+  for (const filePath of allFiles) {
+    const ext = path.extname(filePath).toLowerCase();
+    if (!TEXT_EXTS.has(ext)) continue;
+    const text = fs.readFileSync(filePath, 'utf8');
+    const rel = path.relative(DIST_DIR, filePath).replaceAll('\\', '/');
+    if (/jetbrains|monospace/i.test(text)) {
+      monoTextHits.push(rel);
+    }
+  }
+
   const refs = [];
   const html = fs.readFileSync(indexPath, 'utf8');
   const attrRegex =
@@ -194,8 +206,13 @@ function auditDistAssets() {
   }
 
   return {
-    ok: missingReferences.length === 0 && fileEntries.length > 0 && !hasMonoFontFile,
+    ok:
+      missingReferences.length === 0 &&
+      fileEntries.length > 0 &&
+      !hasMonoFontFile &&
+      monoTextHits.length === 0,
     hasMonoFontFile,
+    monoTextHits,
     checkedReferences,
     missingReferences,
     bundleAudit: {
@@ -1087,7 +1104,7 @@ async function main() {
     report.screenshots.push(await saveShot(cdp, opts.shotsDir, '07-about-dark.png'));
 
     // Check 7: 0 rAF/sec Offscreen at Footer (all 3 WebGL2 engines asleep!)
-    await cdp.evalValue(`window.scrollTo(0, document.documentElement.scrollHeight)`);
+    await cdp.evalValue(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
     await waitForSettle(cdp, 550);
     const offscreenRaf = await cdp.evalValue(`(async () => {
       const start = window.__verifyRafCalls || 0;
@@ -1122,7 +1139,7 @@ async function main() {
     };
 
     // Check 9: Theme Toggle (Dark -> Light -> Reload -> Dark) + Light Screenshots
-    await cdp.evalValue(`window.scrollTo(0, 0)`);
+    await cdp.evalValue(`window.scrollTo({ top: 0, left: 0, behavior: 'instant' })`);
     await waitForSettle(cdp, 220);
 
     const beforeTheme = await cdp.evalValue(`({
@@ -1147,7 +1164,7 @@ async function main() {
     await waitForSettle(cdp, 250);
     report.screenshots.push(await saveShot(cdp, opts.shotsDir, '08-about-light.png'));
 
-    await cdp.evalValue(`window.scrollTo(0, document.documentElement.scrollHeight)`);
+    await cdp.evalValue(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
     await waitForSettle(cdp, 200);
     report.screenshots.push(await saveShot(cdp, opts.shotsDir, '08b-footer-light.png'));
 
@@ -1291,7 +1308,7 @@ async function main() {
         if (document.documentElement.dataset.theme !== '${vp.theme}') {
           document.querySelector('[data-act="theme"]')?.click();
         }
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       })()`);
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: vp.width,
@@ -1324,6 +1341,130 @@ async function main() {
     report.checks.responsiveOverflow = {
       ok: Object.values(overflowResults).every((r) => r.ok),
       viewports: overflowResults,
+    };
+
+    // Check 11b: Ultra-narrow 320x568 Regression Suite (Hero Light clearance, Darkroom Buds gutter, Modal single-line Play & Eyebrow)
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 320,
+      height: 568,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await cdp.evalValue(`(() => {
+      if (document.documentElement.dataset.theme !== 'light') {
+        document.querySelector('[data-act="theme"]')?.click();
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    })()`);
+    await waitForSettle(cdp, 420);
+    const mobile320Hero = await cdp.evalValue(`(() => {
+      const themeSvg = document.querySelector('button.bl-theme svg');
+      const themeRect = themeSvg ? themeSvg.getBoundingClientRect() : null;
+      const yasSpan = document.querySelector('.bl-word span');
+      let sTop = null;
+      if (yasSpan && yasSpan.firstChild) {
+        const range = document.createRange();
+        range.setStart(yasSpan.firstChild, 2);
+        range.setEnd(yasSpan.firstChild, 3);
+        const sRect = range.getBoundingClientRect();
+        // Lowercase 's' ink top sits ~34% down from the font em-box top in Inter Variable
+        sTop = sRect.top + sRect.height * 0.34;
+      }
+      return {
+        scrollY: Math.round(window.scrollY),
+        themeBottom: themeRect ? Number(themeRect.bottom.toFixed(1)) : null,
+        sInkTopEst: sTop !== null ? Number(sTop.toFixed(1)) : null,
+        ok:
+          Math.round(window.scrollY) === 0 &&
+          themeRect !== null &&
+          sTop !== null &&
+          themeRect.bottom < sTop,
+      };
+    })()`);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '13-mobile-320-hero-light.png'));
+
+    const mobile320Darkroom = await cdp.evalValue(`(async () => {
+      const darkroom = document.getElementById('darkroom');
+      darkroom?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      const budsTab = document.querySelector('[data-darkroom-brand="buds"]');
+      budsTab?.click();
+      await new Promise((r) => setTimeout(r, 360));
+      const maxAllowedRight = window.innerWidth - 16;
+      const clipped = [];
+      for (const el of darkroom ? darkroom.querySelectorAll('*') : []) {
+        if (el.classList.contains('bl-crop') || el.classList.contains('sr-only')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.right > maxAllowedRight + 0.5) {
+          clipped.push({ tag: el.tagName, cls: el.className?.toString?.() || '', right: Number(r.right.toFixed(1)) });
+        }
+      }
+      const metaRect = document.querySelector('[data-darkroom-meta]')?.getBoundingClientRect();
+      return {
+        ok: clipped.length === 0,
+        maxAllowedRight,
+        metaRight: metaRect ? Number(metaRect.right.toFixed(1)) : null,
+        clipped: clipped.slice(0, 5),
+      };
+    })()`);
+
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '14-mobile-320-darkroom-buds.png'));
+
+    const mobile320Modal = await cdp.evalValue(`(async () => {
+      const trigger = document.querySelector('.bl-triptych__btn[data-project-open="work-bose"]');
+      trigger?.click();
+      await new Promise((r) => setTimeout(r, 220));
+      const playBtn = document.querySelector('[data-case-modal] [data-modal-play]');
+      const playRect = playBtn?.getBoundingClientRect();
+      const playSpan = playBtn?.querySelector('span');
+      const playRange = document.createRange();
+      let playLines = 0;
+      if (playSpan && playSpan.firstChild) {
+        playRange.selectNodeContents(playSpan);
+        playLines = playRange.getClientRects().length;
+      }
+      const eyebrow = document.querySelector('.cinema-modal__eyebrow');
+      const eyebrowRect = eyebrow?.getBoundingClientRect();
+      const eyebrowChildTops = eyebrow
+        ? Array.from(eyebrow.children).map((c) => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height * 0.5))
+        : [];
+      const maxCenterSpread = eyebrowChildTops.length >= 2
+        ? Math.max(...eyebrowChildTops) - Math.min(...eyebrowChildTops)
+        : 0;
+      return {
+        ok:
+          Boolean(playRect && playRect.height <= 56 && playLines === 1) &&
+          Boolean(eyebrowRect && eyebrowRect.height <= 28 && maxCenterSpread <= 6),
+        playHeight: playRect ? Math.round(playRect.height) : null,
+        playLines,
+        eyebrowHeight: eyebrowRect ? Math.round(eyebrowRect.height) : null,
+        maxCenterSpread,
+      };
+    })()`);
+
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '15-mobile-320-modal-light.png'));
+
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: 'Escape',
+      code: 'Escape',
+      windowsVirtualKeyCode: 27,
+      nativeVirtualKeyCode: 27,
+    });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: 'Escape',
+      code: 'Escape',
+      windowsVirtualKeyCode: 27,
+      nativeVirtualKeyCode: 27,
+    });
+    await waitForSettle(cdp, 160);
+
+    report.checks.mobile320Regressions = {
+      ok: Boolean(mobile320Hero.ok && mobile320Darkroom.ok && mobile320Modal.ok),
+      hero: mobile320Hero,
+      darkroom: mobile320Darkroom,
+      modal: mobile320Modal,
     };
 
     // Check 12: prefers-reduced-motion: reduce

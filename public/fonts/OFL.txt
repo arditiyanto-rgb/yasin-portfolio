@@ -1,12 +1,8 @@
-Font License Attributions (SIL Open Font License 1.1)
+Font License Attribution (SIL Open Font License 1.1)
 
 1. Inter (InterVariable.woff2, Version 4.001)
    Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
    Designed by Rasmus Andersson.
-
-2. JetBrains Mono (JetBrainsMono-Variable.woff2, Version 2.211)
-   Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-   Designed by Philipp Nurullin and JetBrains s.r.o.
 
 ------------------------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
