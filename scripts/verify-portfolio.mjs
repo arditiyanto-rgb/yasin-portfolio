@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Deterministic end-to-end verification lever for yasin-portfolio (5-Act Max-Bleed × Slides).
+ * End-to-end verification lever for True Maximum Bleed yasin-portfolio.
  * Zero external dependencies. Uses Node built-ins and raw CDP over WebSocket.
  *
  * Usage:
- *   node scripts/verify-portfolio.mjs [--shots <dir>] [--min-sections <n>] [--skip-build]
+ *   node scripts/verify-portfolio.mjs [--shots <dir>] [--skip-build]
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -43,7 +43,6 @@ const MIME_TYPES = {
 function parseArgs(argv) {
   const opts = {
     shotsDir: path.join(REPO_ROOT, 'tmp', 'verify-shots'),
-    minSections: 5,
     skipBuild: false,
     subpath: '/yasin-portfolio/',
   };
@@ -52,9 +51,6 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--shots' && argv[i + 1]) {
       opts.shotsDir = path.resolve(argv[++i]);
-    } else if (arg === '--min-sections' && argv[i + 1]) {
-      const parsed = Number.parseInt(argv[++i], 10);
-      if (!Number.isNaN(parsed) && parsed > 0) opts.minSections = parsed;
     } else if (arg === '--skip-build') {
       opts.skipBuild = true;
     } else if (arg === '--subpath' && argv[i + 1]) {
@@ -148,9 +144,12 @@ function auditDistAssets() {
     fileEntries.push({ path: rel, bytes: stat.size });
   }
 
+  const hasMonoFontFile = fileEntries.some((f) => /jetbrains|mono/i.test(f.path));
+
   const refs = [];
   const html = fs.readFileSync(indexPath, 'utf8');
-  const attrRegex = /<(?:img|script|source)\b[^>]*\bsrc=["']([^"']+)["']|<link\b[^>]*\bhref=["']([^"']+)["']/gi;
+  const attrRegex =
+    /<(?:img|script|source)\b[^>]*\bsrc=["']([^"']+)["']|<link\b[^>]*\bhref=["']([^"']+)["']/gi;
   let match;
   while ((match = attrRegex.exec(html)) !== null) {
     const raw = match[1] || match[2];
@@ -195,7 +194,8 @@ function auditDistAssets() {
   }
 
   return {
-    ok: missingReferences.length === 0 && fileEntries.length > 0,
+    ok: missingReferences.length === 0 && fileEntries.length > 0 && !hasMonoFontFile,
+    hasMonoFontFile,
     checkedReferences,
     missingReferences,
     bundleAudit: {
@@ -433,7 +433,7 @@ function paethPredictor(a, b, c) {
   return c;
 }
 
-function analyzePngPixels(pngBuffer) {
+function analyzePngPixels(pngBuffer, crop = null) {
   const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   if (pngBuffer.length < 24 || !pngBuffer.subarray(0, 8).equals(sig)) {
     throw new Error('Invalid PNG signature');
@@ -491,16 +491,23 @@ function analyzePngPixels(pngBuffer) {
     }
   }
 
-  const stepX = Math.max(1, Math.floor(width / 64));
-  const stepY = Math.max(1, Math.floor(height / 48));
+  const x0 = crop ? Math.max(0, Math.min(width - 1, Math.floor(crop.x))) : 0;
+  const y0 = crop ? Math.max(0, Math.min(height - 1, Math.floor(crop.y))) : 0;
+  const x1 = crop ? Math.max(x0 + 1, Math.min(width, Math.floor(crop.x + crop.width))) : width;
+  const y1 = crop ? Math.max(y0 + 1, Math.min(height, Math.floor(crop.y + crop.height))) : height;
+  const cropW = x1 - x0;
+  const cropH = y1 - y0;
+
+  const stepX = Math.max(1, Math.floor(cropW / 64));
+  const stepY = Math.max(1, Math.floor(cropH / 48));
   const buckets = new Set();
   const lumas = [];
   let minLuma = 255;
   let maxLuma = 0;
 
-  for (let y = 0; y < height; y += stepY) {
+  for (let y = y0; y < y1; y += stepY) {
     const rowStart = y * stride;
-    for (let x = 0; x < width; x += stepX) {
+    for (let x = x0; x < x1; x += stepX) {
       const idx = rowStart + x * bpp;
       const r = raw[idx];
       const g = raw[idx + 1];
@@ -518,8 +525,8 @@ function analyzePngPixels(pngBuffer) {
     lumas.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / Math.max(lumas.length, 1);
 
   return {
-    width,
-    height,
+    width: cropW,
+    height: cropH,
     sampledPixels: lumas.length,
     uniqueColorBuckets: buckets.size,
     lumaMean: Number(mean.toFixed(2)),
@@ -534,6 +541,25 @@ async function waitForSettle(cdp, ms = 250) {
   await cdp.evalValue(`new Promise((resolve) => setTimeout(resolve, ${ms}))`);
 }
 
+async function waitForHeroGpu(cdp, timeoutMs = 6000) {
+  return cdp.evalValue(`new Promise((resolve) => {
+    const deadline = performance.now() + ${timeoutMs};
+    const check = () => {
+      const stage = document.querySelector('[data-hero-stage]');
+      if (stage && stage.classList.contains('is-gpu-active')) {
+        setTimeout(() => resolve(true), 240);
+        return;
+      }
+      if (performance.now() >= deadline) {
+        resolve(false);
+        return;
+      }
+      setTimeout(check, 60);
+    };
+    check();
+  })`);
+}
+
 async function navigateAndWait(cdp, url) {
   const loaded = new Promise((resolve) => {
     const handler = () => resolve();
@@ -541,7 +567,7 @@ async function navigateAndWait(cdp, url) {
   });
   await cdp.send('Page.navigate', { url });
   await Promise.race([loaded, new Promise((r) => setTimeout(r, 10000))]);
-  await waitForSettle(cdp, 400);
+  await waitForSettle(cdp, 350);
 }
 
 async function saveShot(cdp, shotsDir, filename, captureBeyondViewport = false) {
@@ -553,6 +579,49 @@ async function saveShot(cdp, shotsDir, filename, captureBeyondViewport = false) 
   const filePath = path.join(shotsDir, filename);
   fs.writeFileSync(filePath, Buffer.from(data, 'base64'));
   return filePath;
+}
+
+async function auditCanvasPixels(cdp, selector) {
+  const info = await cdp.evalValue(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return { found: false };
+    el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    return { found: true };
+  })()`);
+  if (!info.found) return { found: false, nonUniform: false };
+  await waitForSettle(cdp, 380);
+
+  const rect = await cdp.evalValue(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const left = Math.max(0, Math.floor(r.left));
+    const top = Math.max(0, Math.floor(r.top));
+    const right = Math.min(window.innerWidth, Math.floor(r.right));
+    const bottom = Math.min(window.innerHeight, Math.floor(r.bottom));
+    return {
+      x: left,
+      y: top,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+      canvasW: el.width,
+      canvasH: el.height,
+    };
+  })()`);
+
+  if (!rect || rect.width < 10 || rect.height < 10) {
+    return { found: true, nonUniform: false, rect };
+  }
+
+  const viewportShot = await cdp.send('Page.captureScreenshot', {
+    format: 'png',
+    fromSurface: true,
+  });
+  return {
+    found: true,
+    canvasSize: [rect.canvasW, rect.canvasH],
+    ...analyzePngPixels(Buffer.from(viewportShot.data, 'base64'), rect),
+  };
 }
 
 async function main() {
@@ -573,7 +642,6 @@ async function main() {
     },
   };
 
-  // Step 1: typecheck + build
   if (!opts.skipBuild) {
     report.steps.typecheck = runNpmScript('typecheck');
     if (!report.steps.typecheck.ok) {
@@ -591,19 +659,17 @@ async function main() {
     report.steps.build = { skipped: true, ok: true };
   }
 
-  // Step 2: dist/ asset integrity & bundle audit
   report.steps.distAssets = auditDistAssets();
   if (!report.steps.distAssets.ok) {
     finish(report, opts.shotsDir);
     return;
   }
 
-  // Step 3: Find browser & start local HTTP server
   const browser = findBrowserExecutable();
   if (!browser) {
     report.steps.browser = {
       ok: false,
-      error: 'No Chromium/Chrome/Edge executable detected. Set VERIFY_BROWSER_PATH to override.',
+      error: 'No Chromium/Chrome/Edge executable detected.',
     };
     finish(report, opts.shotsDir);
     return;
@@ -651,7 +717,6 @@ async function main() {
     await cdp.send('Log.enable');
     await cdp.send('Network.enable');
 
-    // Instrument requestAnimationFrame inside verification harness only to prove 0 rAF/sec offscreen
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `(() => {
         const origRaf = window.requestAnimationFrame.bind(window);
@@ -698,7 +763,7 @@ async function main() {
       }
     });
 
-    // Desktop 1440x900 dark baseline
+    // Desktop 1440x900 Dark Baseline
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
       height: 900,
@@ -710,185 +775,12 @@ async function main() {
     await cdp.evalValue(`localStorage.setItem('yasin-theme', 'dark')`);
     await navigateAndWait(cdp, httpServer.baseUrl);
     await cdp.evalValue(`document.fonts && document.fonts.ready`);
-    await waitForSettle(cdp, 350);
+    const heroGpuMounted = await waitForHeroGpu(cdp, 6500);
 
-    // Screenshot 1: Desktop 1440 Dark Hero + top peek
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '01-desktop-1440-dark-hero.png'));
+    // Shot 1: Hero Dark
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '01-hero-dark.png'));
 
-    // Check 1: All 18 triptych images + 1 studio portrait loaded cleanly
-    const imageAudit = await cdp.evalValue(`(async () => {
-      const imgs = Array.from(document.querySelectorAll('img'));
-      await Promise.all(imgs.map((img) => {
-        if (img.complete) return Promise.resolve();
-        return new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 4000); });
-      }));
-      const triptychImgs = Array.from(document.querySelectorAll('.film-triptych__img'));
-      const portraitImg = document.querySelector('.portrait-frame__img');
-      const broken = imgs
-        .filter((img) => !img.complete || img.naturalWidth === 0)
-        .map((img) => img.getAttribute('src'));
-      return {
-        totalImages: imgs.length,
-        triptychCount: triptychImgs.length,
-        portraitOk: Boolean(portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0),
-        portraitSize: portraitImg ? [portraitImg.naturalWidth, portraitImg.naturalHeight] : null,
-        brokenCount: broken.length,
-        broken,
-      };
-    })()`);
-
-    report.checks.imagesLoaded = {
-      ok:
-        imageAudit.triptychCount === 18 &&
-        imageAudit.portraitOk &&
-        imageAudit.brokenCount === 0,
-      ...imageAudit,
-    };
-
-    // Check 2: Responsive zero horizontal overflow across 1440 (dark & light), 1024, 390 (dark & light), 320
-    const overflowResults = {};
-    const viewports = [
-      { key: '1440x900-dark', width: 1440, height: 900, mobile: false, theme: 'dark', shot: null },
-      { key: '1440x900-light', width: 1440, height: 900, mobile: false, theme: 'light', shot: null },
-      { key: '1024x768-dark', width: 1024, height: 768, mobile: false, theme: 'dark', shot: null },
-      { key: '390x844-dark', width: 390, height: 844, mobile: true, theme: 'dark', shot: '08-mobile-390-dark.png' },
-      { key: '390x844-light', width: 390, height: 844, mobile: true, theme: 'light', shot: null },
-      { key: '320x568-dark', width: 320, height: 568, mobile: true, theme: 'dark', shot: null },
-    ];
-
-    for (const vp of viewports) {
-      await cdp.evalValue(`(() => {
-        const cur = document.documentElement.dataset.theme;
-        if (cur !== '${vp.theme}') {
-          document.querySelector('[data-theme-toggle]')?.click();
-        }
-      })()`);
-      await cdp.send('Emulation.setDeviceMetricsOverride', {
-        width: vp.width,
-        height: vp.height,
-        deviceScaleFactor: 1,
-        mobile: vp.mobile,
-      });
-      await waitForSettle(cdp, 220);
-      const metrics = await cdp.evalValue(`(() => {
-        const culprits = [];
-        for (const el of document.querySelectorAll('*')) {
-          const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.right > window.innerWidth + 0.5) {
-            culprits.push({ tag: el.tagName, cls: el.className?.toString?.() || '', right: Math.round(r.right) });
-          }
-        }
-        return {
-          theme: document.documentElement.dataset.theme,
-          innerWidth: window.innerWidth,
-          scrollWidth: document.documentElement.scrollWidth,
-          bodyScrollWidth: document.body.scrollWidth,
-          scrollHeight: document.documentElement.scrollHeight,
-          topbarHeight: Math.round(document.querySelector('.topbar')?.getBoundingClientRect().height || 0),
-          culprits: culprits.slice(0, 5),
-        };
-      })()`);
-      overflowResults[vp.key] = {
-        ...metrics,
-        ok: metrics.scrollWidth <= metrics.innerWidth && metrics.bodyScrollWidth <= metrics.innerWidth,
-      };
-      if (vp.shot) {
-        report.screenshots.push(await saveShot(cdp, opts.shotsDir, vp.shot));
-        if (vp.key === '390x844-dark') {
-          await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
-          await waitForSettle(cdp, 220);
-          report.screenshots.push(await saveShot(cdp, opts.shotsDir, '09-mobile-390-dark-works.png'));
-          await cdp.evalValue(`window.scrollTo(0, 0)`);
-          await waitForSettle(cdp, 120);
-        }
-      }
-    }
-
-    report.checks.responsiveOverflow = {
-      ok: Object.values(overflowResults).every((r) => r.ok),
-      viewports: overflowResults,
-    };
-
-    // Restore Desktop 1440x900 dark
-    await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: 1440,
-      height: 900,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await cdp.evalValue(`(() => {
-      if (document.documentElement.dataset.theme !== 'dark') {
-        document.querySelector('[data-theme-toggle]')?.click();
-      }
-      window.scrollTo(0, 0);
-    })()`);
-    await waitForSettle(cdp, 260);
-
-    // Check 3: WebGL2 Hero + Grade Lab canvases active & non-uniform pixels
-    const canvasInfo = await cdp.evalValue(`(() => {
-      const hero = document.querySelector('[data-hero-canvas]');
-      const grade = document.querySelector('[data-grade-canvas]');
-      if (!hero || !grade) return { found: false };
-      hero.setAttribute('data-verify-canvas-target', '1');
-      const rect = hero.getBoundingClientRect();
-      return {
-        found: true,
-        heroSize: [hero.width, hero.height],
-        gradeSize: [grade.width, grade.height],
-        rect: {
-          x: Math.max(0, Math.floor(rect.left)),
-          y: Math.max(0, Math.floor(rect.top)),
-          width: Math.floor(rect.width),
-          height: Math.floor(rect.height),
-        },
-      };
-    })()`);
-
-    let heroPixelAudit = { nonUniform: false, isolated: true };
-    if (canvasInfo.found && canvasInfo.rect.width > 0 && canvasInfo.rect.height > 0) {
-      await cdp.evalValue(`(() => {
-        const s = document.createElement('style');
-        s.id = '__verify-canvas-only';
-        s.textContent = '* { visibility: hidden !important; } [data-verify-canvas-target] { visibility: visible !important; }';
-        document.head.appendChild(s);
-      })()`);
-      await waitForSettle(cdp, 80);
-      try {
-        const clipShot = await cdp.send('Page.captureScreenshot', {
-          format: 'png',
-          clip: {
-            x: canvasInfo.rect.x,
-            y: canvasInfo.rect.y,
-            width: canvasInfo.rect.width,
-            height: canvasInfo.rect.height,
-            scale: 1,
-          },
-        });
-        heroPixelAudit = {
-          ...analyzePngPixels(Buffer.from(clipShot.data, 'base64')),
-          isolated: true,
-        };
-      } finally {
-        await cdp.evalValue(`(() => {
-          document.getElementById('__verify-canvas-only')?.remove();
-          document.querySelector('[data-verify-canvas-target]')?.removeAttribute('data-verify-canvas-target');
-        })()`);
-      }
-    }
-
-    report.checks.webglCanvases = {
-      ok:
-        Boolean(canvasInfo.found) &&
-        canvasInfo.heroSize[0] > 0 &&
-        canvasInfo.heroSize[1] > 0 &&
-        canvasInfo.gradeSize[0] > 0 &&
-        canvasInfo.gradeSize[1] > 0 &&
-        Boolean(heroPixelAudit.nonUniform),
-      canvasInfo,
-      heroPixels: heroPixelAudit,
-    };
-
-    // Check 4b: 1-word browser tab title ('Yasin') & favicon SVG integrity
+    // Check 1: Tab Title ('Yasin'), Minimalist White Rounded-Square Favicon & Manifest
     const tabMeta = await cdp.evalValue(`(async () => {
       const link = document.querySelector('link[rel="icon"]');
       const href = link?.getAttribute('href') || null;
@@ -899,153 +791,375 @@ async function main() {
         favOk = res.ok;
         favSvg = await res.text();
       }
+      const manRes = await fetch(new URL('./site.webmanifest', location.href));
+      const man = manRes.ok ? await manRes.json() : null;
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
       return {
         title: document.title,
-        oneWord: document.title === 'Yasin' && !/\\s/.test(document.title),
+        oneWord: document.title === 'Yasin',
         favHref: href,
         favOk,
-        hasYMonogram: favSvg.includes('#f4f3ef') && favSvg.includes('#e12631'),
+        favWhiteSquare: favSvg.includes('rx="7.5"') && favSvg.includes('fill="#ffffff"') && !favSvg.includes('<path'),
+        manifestOk: Boolean(man && man.name === 'Yasin' && man.short_name === 'Yasin'),
       };
     })()`);
 
-    report.checks.tabTitleAndFavicon = {
-      ok: Boolean(tabMeta.oneWord && tabMeta.favOk && tabMeta.hasYMonogram),
+    report.checks.titleAndFavicon = {
+      ok: Boolean(tabMeta.oneWord && tabMeta.favOk && tabMeta.favWhiteSquare && tabMeta.manifestOk),
       ...tabMeta,
     };
 
-    // Check 4: Section landmarks (5 Acts) + exact 7 experience roles
-    const sectionAudit = await cdp.evalValue(`(() => {
-      const sections = Array.from(document.querySelectorAll('section'));
-      const worksCount = document.querySelectorAll('.film-plate').length;
-      const expCount = document.querySelectorAll('.exp-row').length;
+    // Check 2: ZERO Monospace Computed Font-Family & ZERO <header> Top Navbar
+    const chromeAndFonts = await cdp.evalValue(`(() => {
+      const monoHits = [];
+      for (const el of document.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        const ff = getComputedStyle(el).fontFamily || '';
+        if (/mono|jetbrains|consolas|menlo|courier/i.test(ff)) {
+          monoHits.push({ tag: el.tagName, cls: el.className?.toString?.() || '', ff });
+        }
+      }
+      const headerCount = document.querySelectorAll('header').length;
+      const themeBtn = document.querySelector('button.bl-theme[data-act="theme"]');
+      const themeRect = themeBtn ? themeBtn.getBoundingClientRect() : null;
+      const bodyText = document.body.innerText || '';
+      const hasEmEnDash = /[—–]/.test(bodyText);
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
       return {
-        sections: sections.map((s, idx) => ({
-          index: idx,
-          id: s.id || null,
-          heading: s.querySelector('h1,h2')?.textContent?.trim() || null,
-          height: Math.round(s.getBoundingClientRect().height),
-        })),
-        worksCount,
-        expCount,
+        monoCount: monoHits.length,
+        monoSample: monoHits.slice(0, 5),
+        headerCount,
+        floatingThemeOk: Boolean(themeRect && Math.round(themeRect.width) === 40 && Math.round(themeRect.height) === 40),
+        hasEmEnDash,
       };
     })()`);
 
-    report.checks.sectionLandmarks = {
+    report.checks.zeroMonoAndZeroNavbar = {
       ok:
-        sectionAudit.sections.length === opts.minSections &&
-        sectionAudit.sections.every((s) => s.height > 0) &&
-        sectionAudit.worksCount === 6 &&
-        sectionAudit.expCount === 7,
-      ...sectionAudit,
+        chromeAndFonts.monoCount === 0 &&
+        chromeAndFonts.headerCount === 0 &&
+        chromeAndFonts.floatingThemeOk &&
+        !chromeAndFonts.hasEmEnDash,
+      ...chromeAndFonts,
     };
 
-    // Capture Section Screenshots (Works, Grade Lab, About+Experience)
+    // Check 3: All 6 Brand Logos + 18 Triptych Stills + Portrait Loaded
+    const imageAudit = await cdp.evalValue(`(async () => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      await Promise.all(imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 4000); });
+      }));
+      const triptychImgs = Array.from(document.querySelectorAll('.bl-triptych__img'));
+      const portraitImg = document.querySelector('.bl-plate__img');
+      const logoSrcs = new Set(
+        Array.from(document.querySelectorAll('img.bl-logo'))
+          .filter((img) => img.complete && img.naturalWidth > 0)
+          .map((img) => img.getAttribute('src')),
+      );
+      const broken = imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
+      return {
+        totalImages: imgs.length,
+        triptychCount: triptychImgs.length,
+        uniqueLogosLoaded: Array.from(logoSrcs).sort(),
+        uniqueLogoCount: logoSrcs.size,
+        portraitOk: Boolean(portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0),
+        brokenCount: broken.length,
+        broken,
+      };
+    })()`);
+
+    report.checks.mediaAndLogos = {
+      ok:
+        imageAudit.triptychCount === 18 &&
+        imageAudit.uniqueLogoCount === 6 &&
+        imageAudit.portraitOk &&
+        imageAudit.brokenCount === 0,
+      ...imageAudit,
+    };
+
+    // Check 4: Section Landmarks & Experience Grid
+    const structureAudit = await cdp.evalValue(`(() => {
+      const sections = Array.from(document.querySelectorAll('main > section')).map((s) => ({
+        id: s.id,
+        height: Math.round(s.getBoundingClientRect().height),
+      }));
+      const worksCount = document.querySelectorAll('.bl-work').length;
+      const expCount = document.querySelectorAll('.bl-os-cell').length;
+      const brandWallCount = document.querySelectorAll('.bl-brand-cell').length;
+      const footerExists = Boolean(document.querySelector('footer.bl-foot'));
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
+      return { sections, worksCount, expCount, brandWallCount, footerExists };
+    })()`);
+
+    report.checks.sectionStructure = {
+      ok:
+        structureAudit.sections.length === 5 &&
+        structureAudit.sections.every((s) => s.height > 0) &&
+        structureAudit.worksCount === 6 &&
+        structureAudit.expCount === 6 &&
+        structureAudit.brandWallCount === 6 &&
+        structureAudit.footerExists,
+      ...structureAudit,
+    };
+
+    // Shot 3: Selected Works (Dark)
     await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
     await waitForSettle(cdp, 250);
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '03-desktop-1440-dark-works.png'));
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '03-works-dark.png'));
 
-    await cdp.evalValue(`document.getElementById('grade')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
-    await waitForSettle(cdp, 350);
+    // Check 5: Bleed Darkroom (6 brand plates + 7 stackable FX + curve drag + split drag)
+    await cdp.evalValue(`document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 450);
 
-    // Check 5: Interactive Grade Lab — cycle all 6 brand word tabs + keyboard split slider
-    const brandSwitch = await cdp.evalValue(`(async () => {
-      const tabs = Array.from(document.querySelectorAll('[data-brand-world]'));
-      const panel = document.querySelector('[data-brand-world-panel]');
-      const splitEl = document.querySelector('[data-grade-split]');
-      if (tabs.length !== 6 || !panel || !splitEl) {
-        return { ok: false, reason: 'Expected 6 brand tabs, panel, and split slider' };
+    const darkroomAudit = await cdp.evalValue(`(async () => {
+      const tabs = Array.from(document.querySelectorAll('[data-darkroom-brand]'));
+      const stage = document.querySelector('[data-darkroom-stage]');
+      const splitEl = document.querySelector('[data-darkroom-split]');
+      const fxBtns = Array.from(document.querySelectorAll('[data-darkroom-fx]'));
+      const knots = Array.from(document.querySelectorAll('.bd-curve-knot'));
+
+      if (tabs.length !== 6 || fxBtns.length !== 7 || !stage || !splitEl || knots.length !== 2) {
+        // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
+      return { ok: false, reason: 'Missing darkroom controls' };
       }
 
-      const visited = [];
+      const defaultActiveFx = fxBtns
+        .filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.dataset.darkroomFx);
+
+      const visitedBrands = [];
       for (const tab of tabs) {
         tab.click();
-        await new Promise((r) => setTimeout(r, 120));
-        visited.push({
-          id: tab.dataset.brandWorld,
-          active: tab.getAttribute('aria-selected') === 'true',
-          panelBrand: panel.dataset.activeBrand,
-          text: panel.textContent.trim().slice(0, 72),
+        await new Promise((r) => setTimeout(r, 220));
+        visitedBrands.push({
+          id: tab.dataset.darkroomBrand,
+          selected: tab.getAttribute('aria-selected') === 'true',
+          stageBrand: stage.dataset.activeBrand,
         });
       }
 
-      // Return to Breville (rich warm kitchen plate) for Grade Lab screenshot
-      const brevilleTab = tabs.find((t) => t.dataset.brandWorld === 'breville');
+      // Select Breville (rich warm highlights & contrast) for Darkroom showcase
+      const brevilleTab = tabs.find((t) => t.dataset.darkroomBrand === 'breville');
       brevilleTab?.click();
-      await new Promise((r) => setTimeout(r, 280));
+      await new Promise((r) => setTimeout(r, 320));
 
+      // Stack Fluted Glass + Grain on top of Curves + Halation
+      const flutedBtn = fxBtns.find((b) => b.dataset.darkroomFx === 'fluted');
+      const grainBtn = fxBtns.find((b) => b.dataset.darkroomFx === 'grain');
+      flutedBtn?.click();
+      grainBtn?.click();
+      await new Promise((r) => setTimeout(r, 220));
+      const stackedActiveFx = fxBtns
+        .filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.dataset.darkroomFx);
+
+      // Drag / nudge curve knot 1 upward via keyboard + verify aria-valuenow changes
+      const knot0 = knots[0];
+      const beforeKnotVal = Number(knot0.getAttribute('aria-valuenow'));
+      knot0.focus();
+      knot0.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true }));
+      await new Promise((r) => setTimeout(r, 120));
+      const afterKnotVal = Number(knot0.getAttribute('aria-valuenow'));
+
+      // Nudge split slider via ArrowRight
       const beforeSplit = Number(splitEl.getAttribute('aria-valuenow'));
       splitEl.focus();
       splitEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      await new Promise((r) => setTimeout(r, 140));
+      await new Promise((r) => setTimeout(r, 160));
       const afterSplit = Number(splitEl.getAttribute('aria-valuenow'));
+
+      // Verify histogram path rendered non-empty
+      const histPaths = Array.from(document.querySelectorAll('.bd-curve-svg path'));
+      const histFilled = histPaths.some((p) => (p.getAttribute('d') || '').length > 40 && p.getAttribute('fill') !== 'none');
+
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
 
       return {
         ok:
-          visited.length === 6 &&
-          visited.every((v) => v.active && v.panelBrand === v.id) &&
-          afterSplit > beforeSplit,
-        visited,
+          visitedBrands.length === 6 &&
+          visitedBrands.every((v) => v.selected && v.stageBrand === v.id) &&
+          defaultActiveFx.includes('curves') &&
+          defaultActiveFx.includes('halation') &&
+          stackedActiveFx.includes('curves') &&
+          stackedActiveFx.includes('halation') &&
+          stackedActiveFx.includes('fluted') &&
+          stackedActiveFx.includes('grain') &&
+          afterKnotVal > beforeKnotVal &&
+          afterSplit > beforeSplit &&
+          histFilled,
+        defaultActiveFx,
+        stackedActiveFx,
+        beforeKnotVal,
+        afterKnotVal,
         beforeSplit,
         afterSplit,
+        histFilled,
       };
     })()`);
-    report.checks.gradeLabInteractive = brandSwitch;
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '04-desktop-1440-dark-grade.png'));
 
-    // Scroll to About + Experience + Closing and capture closing too
+    report.checks.darkroomInteractive = darkroomAudit;
+
+    // Shot 4: Darkroom (Dark, showing stacked Curves + Halation + Fluted Glass + Grain + live curve/histogram)
+    await waitForSettle(cdp, 350);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '04-darkroom-dark.png'));
+
+    // Check 6: Optical Shader Workbench (Chromatic Glass -> Liquid Metal + 3 synced dials)
+    await cdp.evalValue(`document.getElementById('optics')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 450);
+
+    // Shot 5: Bench Chromatic Glass (Dark)
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '05-bench-chromatic-dark.png'));
+
+    const benchAudit = await cdp.evalValue(`(async () => {
+      const radios = Array.from(document.querySelectorAll('[data-bench-shader]'));
+      const readLabels = () => Array.from(document.querySelectorAll('.bl-dial label')).map((l) => l.textContent.trim());
+      const initialLabels = readLabels();
+
+      const liquidBtn = radios.find((r) => r.dataset.benchShader === 'liquid-metal');
+      if (!liquidBtn) return { ok: false, reason: 'Missing liquid-metal radio' };
+      liquidBtn.click();
+      await new Promise((r) => setTimeout(r, 320));
+
+      const liquidLabels = readLabels();
+      const firstSlider = document.querySelector('[data-bench-param="0"]');
+      const firstOut = document.querySelector('[data-bench-output="0"]');
+      const beforeVal = firstOut?.textContent?.trim();
+      if (firstSlider) {
+        firstSlider.value = '3.6';
+        firstSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      await new Promise((r) => setTimeout(r, 150));
+      const afterVal = firstOut?.textContent?.trim();
+
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
+      return {
+        ok:
+          radios.length === 5 &&
+          initialLabels.join(',') === 'Flutes,Dispersion,Frost' &&
+          liquidBtn.getAttribute('aria-checked') === 'true' &&
+          liquidLabels.join(',') === 'Scale,Contrast,Dispersion' &&
+          afterVal === '3.6' &&
+          afterVal !== beforeVal,
+        initialLabels,
+        liquidLabels,
+        beforeVal,
+        afterVal,
+      };
+    })()`);
+
+    report.checks.benchInteractive = benchAudit;
+
+    // Shot 6: Bench Liquid Metal (Dark)
+    await waitForSettle(cdp, 250);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '06-bench-liquid-dark.png'));
+
+    // Return bench to Chromatic Glass
+    await cdp.evalValue(`document.querySelector('[data-bench-shader="chromatic-glass"]')?.click()`);
+
+    // Shot 7: About & Experience (Dark)
     await cdp.evalValue(`document.getElementById('about')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
     await waitForSettle(cdp, 250);
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '05-desktop-1440-dark-about.png'));
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '07-about-dark.png'));
 
-    // Full-page desktop dark proof
-    await cdp.evalValue(`window.scrollTo(0, 0)`);
-    await waitForSettle(cdp, 220);
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '07-desktop-1440-dark-full.png', true));
-
-    // Check 6: Offscreen 0 rAF/sec proof (scroll all the way to footer where both WebGL2 canvases are offscreen)
+    // Check 7: 0 rAF/sec Offscreen at Footer (all 3 WebGL2 engines asleep!)
     await cdp.evalValue(`window.scrollTo(0, document.documentElement.scrollHeight)`);
-    await waitForSettle(cdp, 400);
-    const offscreenRafDelta = await cdp.evalValue(`(async () => {
+    await waitForSettle(cdp, 550);
+    const offscreenRaf = await cdp.evalValue(`(async () => {
       const start = window.__verifyRafCalls || 0;
-      await new Promise((r) => setTimeout(r, 750));
+      await new Promise((r) => setTimeout(r, 850));
       const end = window.__verifyRafCalls || 0;
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
       return { start, end, delta: end - start };
     })()`);
+
     report.checks.offscreenZeroRaf = {
-      ok: offscreenRafDelta.delta === 0,
-      ...offscreenRafDelta,
+      ok: offscreenRaf.delta === 0,
+      ...offscreenRaf,
     };
 
-    // Check 7: Theme toggle (dark #0a0a0b -> light #f6f5f2 -> reload persistence -> dark)
+    // Check 8: All 3 WebGL2 Engines Non-Uniform Pixels
+    const heroPixels = await auditCanvasPixels(cdp, '[data-hero-canvas]');
+    const darkroomPixels = await auditCanvasPixels(cdp, '[data-darkroom-canvas]');
+    const benchPixels = await auditCanvasPixels(cdp, '[data-bench-canvas]');
+    report.checks.threeWebglEngines = {
+      ok:
+        heroGpuMounted &&
+        Boolean(heroPixels.nonUniform) &&
+        Boolean(darkroomPixels.nonUniform) &&
+        Boolean(benchPixels.nonUniform),
+      heroGpuMounted,
+      heroPixels,
+      darkroomPixels,
+      benchPixels,
+    };
+
+    // Check 9: Theme Toggle (Dark -> Light -> Reload -> Dark) + Light Screenshots
     await cdp.evalValue(`window.scrollTo(0, 0)`);
     await waitForSettle(cdp, 220);
 
-    const beforeTheme = await cdp.evalValue(`(() => ({
+    const beforeTheme = await cdp.evalValue(`({
+      theme: document.documentElement.dataset.theme,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+    })`);
+
+    await cdp.evalValue(`document.querySelector('[data-act="theme"]')?.click()`);
+    await waitForSettle(cdp, 380);
+
+    const afterLight = await cdp.evalValue(`({
       theme: document.documentElement.dataset.theme,
       bodyBg: getComputedStyle(document.body).backgroundColor,
       stored: localStorage.getItem('yasin-theme'),
-    }))()`);
+    })`);
 
-    await cdp.evalValue(`document.querySelector('[data-theme-toggle]')?.click()`);
-    await waitForSettle(cdp, 280);
+    // Shot 2: Hero Light
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '02-hero-light.png'));
 
-    const afterLight = await cdp.evalValue(`(() => ({
-      theme: document.documentElement.dataset.theme,
-      bodyBg: getComputedStyle(document.body).backgroundColor,
-      stored: localStorage.getItem('yasin-theme'),
-    }))()`);
+    // Shot 8: About Light + Footer Light
+    await cdp.evalValue(`document.getElementById('about')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 250);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '08-about-light.png'));
 
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '02-desktop-1440-light-hero.png'));
+    await cdp.evalValue(`window.scrollTo(0, document.documentElement.scrollHeight)`);
+    await waitForSettle(cdp, 200);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '08b-footer-light.png'));
 
     await navigateAndWait(cdp, httpServer.baseUrl);
+    await waitForHeroGpu(cdp, 6500);
     const persistedLight = await cdp.evalValue(`({
       theme: document.documentElement.dataset.theme,
       stored: localStorage.getItem('yasin-theme'),
     })`);
 
-    await cdp.evalValue(`document.querySelector('[data-theme-toggle]')?.click()`);
-    await waitForSettle(cdp, 240);
-
+    await cdp.evalValue(`document.querySelector('[data-act="theme"]')?.click()`);
+    await waitForSettle(cdp, 260);
     const backToDark = await cdp.evalValue(`({
       theme: document.documentElement.dataset.theme,
       stored: localStorage.getItem('yasin-theme'),
@@ -1066,52 +1180,56 @@ async function main() {
       backToDark,
     };
 
-    // Check 8: Click-to-play Bose (mWx6C7vl9OE) cinema modal + focus retention on [data-modal-close] + Escape close
+    // Check 10: Bose Modal Click-to-Play + Focus Retention + Escape Teardown
     await cdp.evalValue(`document.getElementById('works')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
-    await waitForSettle(cdp, 180);
+    await waitForSettle(cdp, 200);
 
-    const boseModalOpen = await cdp.evalValue(`(() => {
-      const trigger = document.querySelector('.film-triptych__btn[data-project-open="work-bose"]');
-      if (!trigger) return { ok: false, reason: 'Missing Bose triptych trigger' };
-      trigger.dataset.verifyFocusMarker = 'bose-triptych-origin';
+    const boseOpen = await cdp.evalValue(`(() => {
+      const trigger = document.querySelector('.bl-triptych__btn[data-project-open="work-bose"]');
+      if (!trigger) return { ok: false, reason: 'Missing Bose triptych button' };
+      trigger.dataset.verifyOrigin = 'bose-origin';
       trigger.focus();
       trigger.click();
-
       const dialog = document.querySelector('[data-case-modal][role="dialog"]');
       const playBtn = dialog?.querySelector('[data-modal-play]');
-      const preIframeCount = document.querySelectorAll('iframe').length;
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
       return {
-        ok: Boolean(dialog && playBtn) && preIframeCount === 0,
-        preIframeCount,
+        ok: Boolean(dialog && playBtn) && document.querySelectorAll('iframe').length === 0,
+        preIframes: document.querySelectorAll('iframe').length,
       };
     })()`);
 
     await waitForSettle(cdp, 200);
-    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '06-desktop-1440-dark-bose-modal.png'));
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '09-bose-modal-dark.png'));
 
-    const boseModalPlay = await cdp.evalValue(`(() => {
+    const bosePlay = await cdp.evalValue(`(() => {
       const playBtn = document.querySelector('[data-case-modal] [data-modal-play]');
-      if (!playBtn) return { ok: false, reason: 'Missing [data-modal-play]' };
+      if (!playBtn) return { ok: false };
       playBtn.click();
-
       const iframe = document.querySelector('[data-case-modal] iframe.cinema-modal__iframe');
-      if (!iframe) return { ok: false, reason: 'YouTube iframe did not mount' };
-      const rect = iframe.getBoundingClientRect();
+      if (!iframe) return { ok: false, reason: 'iframe missing' };
+      const r = iframe.getBoundingClientRect();
       const focusOnClose = document.activeElement?.hasAttribute('data-modal-close') || false;
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
       return {
         ok:
           iframe.src.startsWith('https://www.youtube-nocookie.com/embed/mWx6C7vl9OE') &&
-          rect.width > 0 &&
-          rect.height > 0 &&
+          r.width > 0 &&
+          r.height > 0 &&
           focusOnClose,
         iframeSrc: iframe.src,
-        iframeSize: [Math.round(rect.width), Math.round(rect.height)],
         focusOnClose,
       };
     })()`);
 
-    if (boseModalPlay.ok) {
-      await waitForSettle(cdp, 200);
+    if (bosePlay.ok) {
+      await waitForSettle(cdp, 180);
       await cdp.send('Input.dispatchKeyEvent', {
         type: 'keyDown',
         key: 'Escape',
@@ -1129,32 +1247,97 @@ async function main() {
       await waitForSettle(cdp, 180);
     }
 
-    const boseModalClose = await cdp.evalValue(`(() => {
+    const boseClose = await cdp.evalValue(`(() => {
       const dialog = document.querySelector('[data-case-modal][role="dialog"]');
-      const rect = dialog ? dialog.getBoundingClientRect() : { width: 0, height: 0 };
-      const closed = !dialog || rect.height === 0 || Boolean(dialog.closest('[hidden]'));
-      const remainingIframes = document.querySelectorAll('iframe').length;
-      const focusReturned = document.activeElement?.dataset?.verifyFocusMarker === 'bose-triptych-origin';
-      return { closed, remainingIframes, focusReturned };
+      const closed = !dialog || Boolean(dialog.closest('[hidden]'));
+      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
+      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -14);
+
+      return {
+        closed,
+        remainingIframes: document.querySelectorAll('iframe').length,
+        focusReturned: document.activeElement?.dataset?.verifyOrigin === 'bose-origin',
+      };
     })()`);
 
-    report.checks.boseCinemaModal = {
+    report.checks.boseModal = {
       ok:
-        Boolean(boseModalOpen.ok) &&
-        Boolean(boseModalPlay.ok) &&
-        boseModalClose.closed &&
-        boseModalClose.remainingIframes === 0 &&
-        boseModalClose.focusReturned,
-      open: boseModalOpen,
-      play: boseModalPlay,
-      close: boseModalClose,
+        Boolean(boseOpen.ok) &&
+        Boolean(bosePlay.ok) &&
+        boseClose.closed &&
+        boseClose.remainingIframes === 0 &&
+        boseClose.focusReturned,
+      boseOpen,
+      bosePlay,
+      boseClose,
     };
 
-    // Check 9: prefers-reduced-motion: reduce
+    // Check 11: Responsive 0 Overflow Across 1440, 1024, 390, 320 (Dark & Light) + Mobile Screenshots
+    const overflowResults = {};
+    const viewports = [
+      { key: '1440x900-dark', width: 1440, height: 900, mobile: false, theme: 'dark' },
+      { key: '1440x900-light', width: 1440, height: 900, mobile: false, theme: 'light' },
+      { key: '1024x768-dark', width: 1024, height: 768, mobile: false, theme: 'dark' },
+      { key: '1024x768-light', width: 1024, height: 768, mobile: false, theme: 'light' },
+      { key: '390x844-dark', width: 390, height: 844, mobile: true, theme: 'dark' },
+      { key: '390x844-light', width: 390, height: 844, mobile: true, theme: 'light' },
+      { key: '320x568-dark', width: 320, height: 568, mobile: true, theme: 'dark' },
+      { key: '320x568-light', width: 320, height: 568, mobile: true, theme: 'light' },
+    ];
+
+    for (const vp of viewports) {
+      await cdp.evalValue(`(() => {
+        if (document.documentElement.dataset.theme !== '${vp.theme}') {
+          document.querySelector('[data-act="theme"]')?.click();
+        }
+        window.scrollTo(0, 0);
+      })()`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: vp.width,
+        height: vp.height,
+        deviceScaleFactor: 1,
+        mobile: vp.mobile,
+      });
+      await waitForSettle(cdp, 300);
+
+      const m = await cdp.evalValue(`(() => ({
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        bodyScrollWidth: document.body.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+      }))()`);
+
+      overflowResults[vp.key] = {
+        ...m,
+        ok: m.scrollWidth <= m.innerWidth && m.bodyScrollWidth <= m.innerWidth,
+      };
+
+      if (vp.key === '390x844-dark') {
+        report.screenshots.push(await saveShot(cdp, opts.shotsDir, '10-mobile-390-hero-dark.png'));
+        await cdp.evalValue(`document.getElementById('about')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+        await waitForSettle(cdp, 220);
+        report.screenshots.push(await saveShot(cdp, opts.shotsDir, '11-mobile-390-about-dark.png'));
+      }
+    }
+
+    report.checks.responsiveOverflow = {
+      ok: Object.values(overflowResults).every((r) => r.ok),
+      viewports: overflowResults,
+    };
+
+    // Check 12: prefers-reduced-motion: reduce
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     await navigateAndWait(cdp, httpServer.baseUrl);
+    await waitForHeroGpu(cdp, 6500);
     const reducedMotionInfo = await cdp.evalValue(`(() => ({
       matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       scrollWidth: document.documentElement.scrollWidth,
@@ -1165,7 +1348,50 @@ async function main() {
       ...reducedMotionInfo,
     };
 
-    // Check 10: Zero runtime/network errors
+    // Shot 12: Favicon Visual Preview (16px, 32px, 64px on dark & light browser tabs)
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 640,
+      height: 260,
+      deviceScaleFactor: 2,
+      mobile: false,
+    });
+    const favUrl = new URL('./favicon.svg', httpServer.baseUrl).href;
+    await cdp.evalValue(`(() => {
+      document.documentElement.innerHTML = \`
+        <head><link rel="icon" type="image/svg+xml" href="${favUrl}" /><style>
+          body { margin: 0; font-family: system-ui, sans-serif; display: grid; grid-template-columns: 1fr 1fr; height: 260px; }
+          .pane { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+          .dark { background: #1f2023; color: #f3efe6; }
+          .light { background: #dee1e6; color: #121213; }
+          .tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 12px; border-radius: 8px 8px 0 0; font-size: 13px; font-weight: 500; }
+          .dark .tab { background: #323639; }
+          .light .tab { background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+          .sizes { display: flex; align-items: center; gap: 18px; }
+        </style></head>
+        <body>
+          <div class="pane dark">
+            <div class="tab"><img src="${favUrl}" width="16" height="16" /><span>Yasin</span></div>
+            <div class="sizes">
+              <img src="${favUrl}" width="16" height="16" />
+              <img src="${favUrl}" width="32" height="32" />
+              <img src="${favUrl}" width="64" height="64" />
+            </div>
+          </div>
+          <div class="pane light">
+            <div class="tab"><img src="${favUrl}" width="16" height="16" /><span>Yasin</span></div>
+            <div class="sizes">
+              <img src="${favUrl}" width="16" height="16" />
+              <img src="${favUrl}" width="32" height="32" />
+              <img src="${favUrl}" width="64" height="64" />
+            </div>
+          </div>
+        </body>
+      \`;
+    })()`);
+    await waitForSettle(cdp, 250);
+    report.screenshots.push(await saveShot(cdp, opts.shotsDir, '12-favicon-preview.png'));
+
+    // Check 12: Zero Runtime / Console / Network Errors
     report.checks.zeroRuntimeErrors = {
       ok:
         report.errors.consoleErrors.length === 0 &&
@@ -1176,8 +1402,7 @@ async function main() {
       networkErrorCount: report.errors.networkErrors.length,
     };
 
-    const allChecksPass = Object.values(report.checks).every((c) => Boolean(c.ok));
-    report.status = allChecksPass ? 'PASS' : 'FAIL';
+    report.status = Object.values(report.checks).every((c) => Boolean(c.ok)) ? 'PASS' : 'FAIL';
   } catch (err) {
     report.status = 'FAIL';
     report.fatalError = err instanceof Error ? err.message : String(err);

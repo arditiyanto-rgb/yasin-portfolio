@@ -1,8 +1,8 @@
 /*
- * Design tokens: Obsidian Darkroom (#0a0a0b default) & Archival Limestone (#f6f5f2 light).
- * Modeled on bleed.build's print-press & darkroom instrument grammar:
- * matte neutral surfaces, razor-thin 1px hairlines, corner crop marks,
- * one Blood Red accent, metric-matched Inter Variable typography, zero backdrop blur.
+ * Exact bleed.build runtime tokens:
+ * Dark (#0c0c0d / #f3efe6) & Light Archival Paper (#f6f5f2 / #121213),
+ * 100% Inter Variable typography (zero monospace anywhere),
+ * uniform section rhythm (--gap), razor-thin hairlines, and registration crop ticks.
  */
 
 @font-face {
@@ -16,23 +16,20 @@
 
 :root {
   --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   --font-features: 'calt' 1, 'kern' 1;
 
   --gut: 32px;
   --max: 1480px;
-  --sec-gap: clamp(112px, 12.5vw, 196px);
-  --topbar-h: 56px;
+  --gap: clamp(120px, 13.5vw, 216px);
 
   --radius-xs: 2px;
-  --radius-sm: 4px;
+  --radius-btn: 5px;
 
   --z-base: 1;
-  --z-nav: 40;
+  --z-chrome: 30;
   --z-modal: 200;
   --z-skip: 999;
 
-  /* Bleed 21-stop critically damped spring */
   --spring-damped: linear(
     0, 0.0788 5%, 0.2362 10%, 0.4032 15%, 0.5513 20%, 0.6715 25%,
     0.7644 30%, 0.8336 35%, 0.884 40%, 0.92 45%, 0.9453 50%,
@@ -49,60 +46,61 @@ html[data-theme='dark'],
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0a0a0b;
-  --panel: #111113;
-  --panel-hover: #18181b;
+  --page: #0c0c0d;
+  --panel: #121213;
 
   --ink: #f3efe6;
-  --ink-2: rgb(243 239 230 / 0.78);
-  --dim: rgb(243 239 230 / 0.54);
+  --dim: rgb(243 239 230 / 0.52);
   --faint: rgb(243 239 230 / 0.34);
 
-  --line: rgb(243 239 230 / 0.14);
-  --line-strong: rgb(243 239 230 / 0.28);
+  --line: rgb(243 239 230 / 0.16);
+  --line-strong: rgb(243 239 230 / 0.3);
   --tick: rgb(243 239 230 / 0.44);
 
-  --accent: #e12631;
-  --accent-hover: #cb1c29;
-  --accent-press: #af1822;
+  --bd-brand: #e12631;
+  --bd-brand-hover: #cb1c29;
+  --bd-brand-press: #af1822;
+  --bd-focus: #fb7b78;
   --accent-ink: #ffffff;
-  --accent-text: #fb7b78;
-  --focus: #fb7b78;
 
-  --scrim: rgb(5 5 6 / 0.84);
+  --scrim: rgb(6 6 7 / 0.84);
+  --logo-filter: brightness(0.95) sepia(0.05) saturate(0.85);
 
-  /* Compatibility alias for verification scripts */
-  --bg-canvas: var(--bg);
+  /* Shared engine token aliases */
+  --bg: var(--page);
+  --accent: var(--bd-brand);
+  --focus: var(--bd-focus);
 }
 
-/* ================================================================== Light (Archival Limestone) */
+/* ================================================================== Light (Archival Paper) */
 html[data-theme='light'],
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f6f5f2;
+  --page: #f6f5f2;
   --panel: #ffffff;
-  --panel-hover: #ece9e2;
 
   --ink: #121213;
-  --ink-2: rgb(18 18 19 / 0.78);
   --dim: rgb(18 18 19 / 0.6);
   --faint: rgb(18 18 19 / 0.38);
 
-  --line: rgb(18 18 19 / 0.15);
-  --line-strong: rgb(18 18 19 / 0.3);
+  --line: rgb(18 18 19 / 0.17);
+  --line-strong: rgb(18 18 19 / 0.32);
   --tick: rgb(18 18 19 / 0.46);
 
-  --accent: #d31b29;
-  --accent-hover: #bd1323;
-  --accent-press: #a5101d;
+  --bd-brand: #d31b29;
+  --bd-brand-hover: #bd1323;
+  --bd-brand-press: #a5101d;
+  --bd-focus: #d31b29;
   --accent-ink: #ffffff;
-  --accent-text: #b71824;
-  --focus: #d31b29;
 
-  --scrim: rgb(18 18 19 / 0.46);
+  --scrim: rgb(18 18 19 / 0.48);
+  --logo-filter: brightness(0.072);
 
-  --bg-canvas: var(--bg);
+  /* Shared engine token aliases */
+  --bg: var(--page);
+  --accent: var(--bd-brand);
+  --focus: var(--bd-focus);
 }
 
 @media (prefers-contrast: more) {
@@ -117,7 +115,7 @@ html[data-theme='light'],
   html[data-theme='light'],
   [data-theme='light'] {
     --dim: rgb(18 18 19 / 0.76);
-    --line: rgb(18 18 19 / 0.3);
+    --line: rgb(18 18 19 / 0.32);
     --tick: rgb(18 18 19 / 0.66);
   }
 }
@@ -125,13 +123,6 @@ html[data-theme='light'],
 @media (max-width: 900px) {
   :root {
     --gut: 20px;
-    --sec-gap: 88px;
-  }
-}
-
-@media (max-width: 480px) {
-  :root {
-    --gut: 16px;
-    --topbar-h: 52px;
+    --gap: 112px;
   }
 }

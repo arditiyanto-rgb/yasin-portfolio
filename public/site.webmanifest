@@ -1,12 +1,12 @@
 {
   "name": "Yasin",
   "short_name": "Yasin",
-  "description": "Portfolio of Muhammad Yassin Arditiyanto (Yassin): commercial cinematography, DaVinci Resolve color grading, and local video production tools.",
+  "description": "Portfolio of Muhammad Yassin Arditiyanto (Yassin): commercial film, DaVinci Resolve color grading, and direction across six brands.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0a0b",
-  "theme_color": "#0a0a0b",
+  "background_color": "#0c0c0d",
+  "theme_color": "#0c0c0d",
   "icons": [
     {
       "src": "./favicon.svg",

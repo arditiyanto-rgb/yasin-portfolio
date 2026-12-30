@@ -1,321 +1,390 @@
 /*
- * Maximum Bleed Components:
- * Print-press crop marks, refractive optical hero, monumental 20/55/20 cinema triptychs,
- * sleek darkroom lightbox modal, borderless giant word tabs, WebGL2 S-Log3/Rec.709 split lab,
- * razor-sharp studio portrait + 7-role hairline experience ledger, monumental closing.
+ * True Maximum Bleed Components:
+ * Zero navbar (floating 40x40 mix-blend half-moon theme toggle only),
+ * edge-to-edge optical hero, print-press -19px registration crop marks,
+ * 6-brand monochrome logos, monumental 20/55/20 cinema triptychs,
+ * 7-FX WebGL2 Darkroom + live SVG curve/histogram, 5-shader full-bleed Optical Bench,
+ * balanced About + Brand Wall + 3x2 hairline experience, and exact Bleed footer.
  */
 
-/* ================================================================== Print-Press Crop Marks */
-.crop-frame {
+/* ================================================================== Floating Theme Toggle */
+.bl-theme {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: var(--z-chrome);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #ffffff;
+  mix-blend-mode: difference;
+  border-radius: 999px;
+  transition: transform var(--dur-fast) var(--spring-damped);
+}
+
+.bl-theme svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bl-theme:active {
+  transform: scale(0.9);
+}
+
+/* ================================================================== Bleed Print-Press Crop Marks (-19px) */
+.bl-trim {
   position: relative;
 }
 
-.crop-mark {
+.bl-crop {
   position: absolute;
-  width: 11px;
-  height: 11px;
+  width: 0;
+  height: 0;
   pointer-events: none;
   z-index: 4;
-  transition: border-color var(--dur-fast) ease-out;
 }
 
-.crop-mark--tl {
-  top: -11px;
-  left: -11px;
-  border-top: 1px solid var(--tick);
-  border-left: 1px solid var(--tick);
+.bl-crop::before,
+.bl-crop::after {
+  content: '';
+  position: absolute;
+  background-color: var(--tick);
+  transition: background-color var(--dur-fast) ease-out;
 }
 
-.crop-mark--tr {
-  top: -11px;
-  right: -11px;
-  border-top: 1px solid var(--tick);
-  border-right: 1px solid var(--tick);
+/* Top-Left */
+.bl-crop--tl {
+  top: 0;
+  left: 0;
+}
+.bl-crop--tl::before {
+  top: 0;
+  left: -19px;
+  width: 12px;
+  height: 1px;
+}
+.bl-crop--tl::after {
+  top: -19px;
+  left: 0;
+  width: 1px;
+  height: 12px;
 }
 
-.crop-mark--bl {
-  bottom: -11px;
-  left: -11px;
-  border-bottom: 1px solid var(--tick);
-  border-left: 1px solid var(--tick);
+/* Top-Right */
+.bl-crop--tr {
+  top: 0;
+  right: 0;
+}
+.bl-crop--tr::before {
+  top: 0;
+  right: -19px;
+  width: 12px;
+  height: 1px;
+}
+.bl-crop--tr::after {
+  top: -19px;
+  right: 0;
+  width: 1px;
+  height: 12px;
 }
 
-.crop-mark--br {
-  bottom: -11px;
-  right: -11px;
-  border-bottom: 1px solid var(--tick);
-  border-right: 1px solid var(--tick);
+/* Bottom-Left */
+.bl-crop--bl {
+  bottom: 0;
+  left: 0;
+}
+.bl-crop--bl::before {
+  bottom: 0;
+  left: -19px;
+  width: 12px;
+  height: 1px;
+}
+.bl-crop--bl::after {
+  bottom: -19px;
+  left: 0;
+  width: 1px;
+  height: 12px;
 }
 
-/* ================================================================== Inline Geometric Icons */
+/* Bottom-Right */
+.bl-crop--br {
+  bottom: 0;
+  right: 0;
+}
+.bl-crop--br::before {
+  bottom: 0;
+  right: -19px;
+  width: 12px;
+  height: 1px;
+}
+.bl-crop--br::after {
+  bottom: -19px;
+  right: 0;
+  width: 1px;
+  height: 12px;
+}
+
+/* ================================================================== Shared Inline Icons & Brand Logos */
 .icon-play,
-.icon-ext,
-.icon-down {
+.icon-ext {
   width: 12px;
   height: 12px;
   flex-shrink: 0;
 }
 
-/* ================================================================== Top Navigation Bar */
-.topbar__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  font-size: 16px;
-  font-weight: 560;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.topbar__mark {
-  width: 22px;
+.bl-logo {
+  display: block;
+  width: auto;
   height: 22px;
-  flex-shrink: 0;
+  object-fit: contain;
+  filter: var(--logo-filter);
+  transition: opacity var(--dur-fast) ease-out;
+  user-select: none;
 }
 
-.topbar__nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 2.2vw, 32px);
+/* Optical height balance for the 6 official monochrome marks */
+.bl-logo--bose {
+  height: 19px;
+}
+.bl-logo--byonic {
+  height: 19px;
+}
+.bl-logo--breville {
+  height: 23px;
+}
+.bl-logo--swisse {
+  height: 24px;
+}
+.bl-logo--hokee {
+  height: 25px;
+}
+.bl-logo--buds {
+  height: 34px;
 }
 
-.topbar__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  font-size: 14px;
-  font-weight: 480;
-  color: var(--dim);
-  white-space: nowrap;
-  transition: color var(--dur-fast) ease-out;
-}
-
-.theme-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  color: var(--dim);
-  flex-shrink: 0;
-  transition: color var(--dur-fast) ease-out, transform var(--dur-fast) var(--spring-damped);
-}
-
-.theme-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.theme-btn:active {
-  transform: scale(0.9);
-}
-
-/* ================================================================== Act 1: Sculptural Bleed Optical Hero */
-.hero-stage {
+/* ================================================================== Act 1: Edge-to-Edge Bleed Hero */
+.bl-hero {
   position: relative;
-  width: 100%;
-  height: clamp(320px, 46vw, 560px);
-  background-color: var(--bg);
+  overflow-x: clip;
+  --type: 37.6vw;
 }
 
-.hero-wordmark {
-  position: absolute;
-  inset: 0;
+.bl-stage {
+  position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  font-size: clamp(92px, 23vw, 340px);
+  width: 100%;
+  height: calc(var(--type) * 0.74 + 34px);
+  min-height: 260px;
+}
+
+.bl-hero-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: calc(100% + 140px);
+  pointer-events: none;
+}
+
+.bl-word {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  font-size: var(--type);
   font-weight: 640;
-  line-height: 0.82;
+  line-height: 0.757;
   letter-spacing: -0.052em;
   color: var(--ink);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
-  overflow: hidden;
 }
 
-.hero-wordmark.is-gpu-active,
-.hero-stage.is-gpu-active .hero-wordmark {
+.bl-word span {
+  display: inline;
+}
+
+.bl-stage.is-gpu-active .bl-word {
   color: transparent;
 }
 
-.hero-canvas {
+.bl-grip {
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  touch-action: pan-y;
-}
-
-.hero-canvas.is-dragging {
-  cursor: grabbing;
-}
-
-.hero-canvas:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.hero-readout {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
   z-index: 3;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--faint);
-  pointer-events: none;
-  user-select: none;
+  left: 59%;
+  top: 12px;
+  width: calc(var(--type) * 0.62);
+  height: calc(var(--type) * 0.775);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hero-lead-text {
-  font-size: clamp(17px, 1.55vw, 22px);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.022em;
+.bl-grip:focus {
+  outline: none;
+}
+
+.bl-grip:focus-visible {
+  outline: 2px solid var(--bd-focus);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.bl-lead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding-top: 12px;
+}
+
+.bl-line {
+  font-size: clamp(21px, 2vw, 28.8px);
+  font-weight: 540;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
-.btn-bleed {
+.bl-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  font-size: 16px;
+  font-weight: 480;
+  line-height: 22px;
+}
+
+.bl-go-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+
+.bl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
-  background-color: var(--accent);
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-btn);
+  background-color: var(--bd-brand);
   color: var(--accent-ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 560;
-  letter-spacing: -0.01em;
+  line-height: 22px;
+  letter-spacing: -0.008em;
   white-space: nowrap;
   transition: background-color var(--dur-fast) ease-out, transform var(--dur-fast) var(--spring-damped);
 }
 
-.btn-bleed:active {
-  background-color: var(--accent-press);
+.bl-btn:active {
+  background-color: var(--bd-brand-press);
   transform: translateY(1px);
 }
 
-.link-quiet {
+.bl-quiet {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  font-size: 13px;
+  min-height: 36px;
+  font-size: 16px;
+  font-weight: 480;
+  line-height: 22px;
   color: var(--dim);
   white-space: nowrap;
   transition: color var(--dur-fast) ease-out;
 }
 
-.proof-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 20px 20px 0;
-}
-
-.proof-cell + .proof-cell {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-}
-
-.proof-cell__val {
-  font-size: clamp(28px, 3vw, 44px);
-  font-weight: 540;
-  line-height: 1.04;
-  letter-spacing: -0.036em;
-  color: var(--ink);
-}
-
-.proof-cell__label {
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--dim);
-}
-
-/* ================================================================== Act 2: Full-Width 20/55/20 Cinema Triptychs */
-.film-plate {
-  display: flex;
-  flex-direction: column;
-}
-
-.film-plate__top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px 28px;
-  padding: 12px 0 14px;
+/* Monochrome 6-Brand Strip directly below .bl-lead */
+.bl-brands {
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(32px, 3.8vw, 52px);
+  padding: 24px 0;
   border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
 }
 
-.film-plate__id {
+.bl-brand-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.film-plate__idx {
-  color: var(--faint);
-}
-
-.film-plate__sep {
-  color: var(--faint);
-}
-
-.film-plate__brand {
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--ink);
-}
-
-.film-plate__spec {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--dim);
-  white-space: nowrap;
-}
-
-.film-plate__play-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
+  justify-content: center;
+  min-height: 36px;
   padding: 2px 0;
-  font-size: 13px;
-  font-weight: 540;
+}
+
+.bl-brand-item .bl-logo {
+  opacity: 0.78;
+}
+
+/* ================================================================== Section Caption Grammar */
+.bl-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+  margin-bottom: clamp(28px, 3.4vw, 44px);
+}
+
+.bl-cap h2 {
+  font-size: 17px;
+  font-weight: 560;
+  line-height: 24px;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  white-space: nowrap;
-  transition: color var(--dur-fast) ease-out;
 }
 
-.film-plate__play-trigger .icon-play {
-  color: var(--accent);
+.bl-cap span {
+  font-size: 15px;
+  font-weight: 480;
+  line-height: 22px;
+  color: var(--dim);
 }
 
-.film-triptych {
+/* ================================================================== Act 2: Monumental 20/55/20 Cinema Triptychs */
+.bl-works-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(64px, 7.6vw, 118px);
+}
+
+.bl-work {
+  display: flex;
+  flex-direction: column;
+}
+
+.bl-triptych {
   width: 100%;
 }
 
-.film-triptych__btn {
+.bl-triptych__btn {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.75fr) minmax(0, 1fr);
   gap: 10px;
   width: 100%;
-  aspect-ratio: 3.53 / 1;
+  aspect-ratio: 3.55 / 1;
   align-items: stretch;
   text-align: left;
 }
 
-.film-triptych__cell {
+.bl-triptych__cell {
   position: relative;
   display: block;
   width: 100%;
@@ -324,38 +393,36 @@
   min-height: 0;
   overflow: hidden;
   background-color: var(--panel);
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
 }
 
-.film-triptych__cell--center .film-triptych__img {
-  object-position: 50% 14%;
+.bl-triptych__cell--center .bl-triptych__img {
+  object-position: 50% 16%;
 }
 
-.film-triptych__img {
+.bl-triptych__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 460ms var(--spring-damped);
+  transition: transform 480ms var(--spring-damped);
 }
 
-.film-triptych__cue {
+.bl-triptych__cue {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 16px;
+  bottom: 16px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: var(--radius-xs);
-  background-color: var(--accent);
-  border: 1px solid var(--accent);
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-btn);
+  background-color: var(--bd-brand);
   color: var(--accent-ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 560;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   opacity: 0;
   transform: translateY(4px);
   transition:
@@ -363,126 +430,210 @@
     transform var(--dur-fast) var(--spring-damped);
 }
 
-.film-triptych__btn:focus-visible .film-triptych__cue {
+.bl-triptych__btn:focus-visible .bl-triptych__cue {
   opacity: 1;
   transform: translateY(0);
 }
 
-.film-plate__foot {
+.bl-work-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px 28px;
-  padding-top: 14px;
+  padding-top: 18px;
 }
 
-.film-plate__caption {
+.bl-work-left {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
+  align-items: center;
+  gap: 10px 16px;
   min-width: 0;
 }
 
-.film-plate__title {
-  font-size: clamp(18px, 1.6vw, 23px);
+.bl-work-logo {
+  flex-shrink: 0;
+  opacity: 0.88;
+}
+
+.bl-work-logo.bl-logo--bose {
+  height: 15px;
+}
+.bl-work-logo.bl-logo--breville {
+  height: 19px;
+}
+.bl-work-logo.bl-logo--swisse {
+  height: 19px;
+}
+.bl-work-logo.bl-logo--buds {
+  height: 27px;
+}
+.bl-work-logo.bl-logo--hokee {
+  height: 20px;
+}
+.bl-work-logo.bl-logo--byonic {
+  height: 15px;
+}
+
+.bl-work-sep {
+  color: var(--faint);
+  font-size: 14px;
+}
+
+.bl-work-title {
+  font-size: clamp(18px, 1.45vw, 20px);
   font-weight: 540;
-  line-height: 1.24;
-  letter-spacing: -0.025em;
+  line-height: 1.26;
+  letter-spacing: -0.024em;
   color: var(--ink);
 }
 
-.film-plate__credit {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--dim);
-}
-
-.film-plate__yt {
+.bl-work-right {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 20px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.bl-work-yt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 32px;
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--dim);
+  transition: color var(--dur-fast) ease-out;
+}
+
+/* ================================================================== Giant Display Switches (.bl-words) */
+.bl-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0.62em;
+  font-size: clamp(27px, 3.05vw, 44px);
+  font-weight: 540;
+  line-height: 1.2;
+  letter-spacing: -0.036em;
+}
+
+.bl-words button {
   color: var(--dim);
   white-space: nowrap;
   transition: color var(--dur-fast) ease-out;
 }
 
-/* ================================================================== Act 3: Full-Width Bleed Grade Lab */
-.bleed-words {
+.bl-words button[aria-pressed='true'],
+.bl-words button[aria-checked='true'],
+.bl-words button[data-active='true'] {
+  color: var(--ink);
+}
+
+/* ================================================================== Act 3: Bleed Cinema Darkroom */
+.bl-dark-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 0.62em;
-  margin-bottom: clamp(18px, 2.2vw, 28px);
-  font-size: clamp(27px, 3.1vw, 44px);
-  font-weight: 540;
-  line-height: 1.16;
-  letter-spacing: -0.036em;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 24px;
 }
 
-.bleed-word-tab {
+.bl-brand-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+}
+
+.bl-brand-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  opacity: 0.36;
-  white-space: nowrap;
-  transition: opacity var(--dur-fast) ease-out;
+  min-height: 40px;
+  padding: 6px 0;
 }
 
-.bleed-word-tab[data-active='true'],
-.bleed-word-tab[aria-selected='true'],
-.bleed-word-tab:focus-visible {
+.bl-brand-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: var(--ink);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition: opacity var(--dur-fast) ease-out, transform var(--dur-fast) var(--spring-damped);
+}
+
+.bl-brand-tab .bl-logo {
+  opacity: 0.36;
+}
+
+.bl-brand-tab[aria-selected='true'] .bl-logo,
+.bl-brand-tab[data-active='true'] .bl-logo {
   opacity: 1;
 }
 
-.grade-stage {
+.bl-brand-tab[aria-selected='true']::after,
+.bl-brand-tab[data-active='true']::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.bl-brand-tab .bl-logo--bose {
+  height: 16px;
+}
+.bl-brand-tab .bl-logo--byonic {
+  height: 16px;
+}
+.bl-brand-tab .bl-logo--breville {
+  height: 20px;
+}
+.bl-brand-tab .bl-logo--swisse {
+  height: 20px;
+}
+.bl-brand-tab .bl-logo--hokee {
+  height: 21px;
+}
+.bl-brand-tab .bl-logo--buds {
+  height: 29px;
+}
+
+.bl-dark-meta {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 20px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.bl-dark {
   position: relative;
   width: 100%;
-  height: clamp(320px, 40vw, 560px);
+  height: clamp(420px, 42vw, 600px);
   background-color: var(--panel);
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
 }
 
-.grade-canvas {
+.bl-dark-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.grade-tag {
-  position: absolute;
-  top: 14px;
-  z-index: 2;
-  padding: 4px 8px;
-  background-color: rgb(10 10 11 / 0.78);
-  border: 1px solid rgb(243 239 230 / 0.18);
-  border-radius: var(--radius-xs);
-  color: #f3efe6;
-  font-size: 11px;
-  line-height: 1.3;
-  pointer-events: none;
-}
-
-.grade-tag--left {
-  left: 14px;
-}
-
-.grade-tag--right {
-  right: 14px;
-}
-
-.grade-split {
+.bl-split {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--split, 0.52) * 100%);
+  left: calc(var(--split, 0.5) * 100%);
   width: 44px;
   transform: translateX(-50%);
   z-index: 3;
@@ -491,7 +642,7 @@
   cursor: ew-resize;
 }
 
-.grade-split::before {
+.bl-split::before {
   content: '';
   position: absolute;
   top: 0;
@@ -501,270 +652,279 @@
   background-color: rgb(243 239 230 / 0.85);
 }
 
-.grade-split__grip {
+.bl-split__pill {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 26px;
-  height: 44px;
-  border-radius: var(--radius-sm);
+  width: 24px;
+  height: 36px;
+  border-radius: 4px;
   background-color: #f3efe6;
-  color: #0a0a0b;
+  color: #121213;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.28);
 }
 
-.grade-split__grip i {
+.bl-split__pill i {
   display: block;
   width: 1.5px;
-  height: 14px;
+  height: 12px;
   background-color: currentColor;
 }
 
-.grade-spec {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 28px;
-  padding: 15px 0;
+.bl-dark-note {
   margin-top: 18px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.grade-spec__left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
   font-size: 14px;
-  line-height: 1.4;
+  font-weight: 480;
+  line-height: 20px;
+  color: var(--dim);
 }
 
-.grade-spec__kelvin {
-  font-size: 13px;
-  font-weight: 560;
+.bl-curve-host {
+  width: 280px;
+  max-width: 100%;
+}
+
+/* ================================================================== Act 4: Full-Bleed Shader Workbench */
+.bl-lab {
+  position: relative;
+  width: 100%;
+  height: clamp(440px, 72vh, 760px);
+  background-color: #efe8da;
+  overflow: hidden;
+}
+
+.bl-bench-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Exact Bleed 1px Hairline Range Dials */
+.bl-dials {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+
+.bl-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 4px;
+  min-height: 44px;
+}
+
+.bl-dial label {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 20px;
   color: var(--ink);
 }
 
-.grade-spec__sep {
-  color: var(--faint);
-}
-
-.grade-spec__desc {
+.bl-dial output {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 20px;
   color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
-.grade-spec__right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
+.bl-dial input[type='range'] {
+  grid-column: 1 / -1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: ew-resize;
 }
 
-.grade-chips {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+.bl-dial input[type='range']::-webkit-slider-runnable-track {
+  height: 1px;
+  background-color: var(--line-strong);
 }
 
-.grade-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.bl-dial input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 5px;
+  height: 16px;
+  margin-top: -7.5px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--ink);
 }
 
-.grade-chip__dot {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--line-strong);
-  flex-shrink: 0;
+.bl-dial input[type='range']::-moz-range-track {
+  height: 1px;
+  border: 0;
+  background-color: var(--line-strong);
 }
 
-.grade-chip__hex {
-  font-size: 11px;
-  color: var(--faint);
+.bl-dial input[type='range']::-moz-range-thumb {
+  width: 5px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--ink);
 }
 
-.grade-spec__ratio {
-  font-size: 12px;
-  color: var(--dim);
+/* ================================================================== Act 5: Balanced About, Brand Wall & 3x2 Experience */
+.bl-plate {
+  width: 100%;
+  aspect-ratio: 640 / 560;
+  background-color: var(--panel);
 }
 
-/* ================================================================== Act 4: About, Studio Portrait & 7-Role Ledger */
-.about-profile {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.portrait-frame {
-  width: min(360px, 100%);
-  aspect-ratio: 4 / 5;
-  background-color: #0a0a0b;
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
-}
-
-.portrait-frame__img {
+.bl-plate__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: center 22%;
+  display: block;
 }
 
-.about-bio {
-  font-size: clamp(16px, 1.35vw, 19px);
-  font-weight: 480;
-  line-height: 1.5;
-  letter-spacing: -0.015em;
+.bl-about-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px 0;
+  min-width: 0;
+}
+
+.bl-statement {
+  font-size: clamp(26px, 2.3vw, 36px);
+  font-weight: 540;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
   color: var(--ink);
-  max-width: 48ch;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
-.about-edu {
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--dim);
+.bl-brand-wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
 }
 
-.about-stack {
+.bl-brand-cell {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  padding: 18px 16px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.bl-brand-cell .bl-logo {
+  opacity: 0.84;
+  max-width: 100%;
+}
+
+.bl-brand-cell .bl-logo--bose {
+  height: 17px;
+}
+.bl-brand-cell .bl-logo--byonic {
+  height: 17px;
+}
+.bl-brand-cell .bl-logo--breville {
+  height: 21px;
+}
+.bl-brand-cell .bl-logo--swisse {
+  height: 22px;
+}
+.bl-brand-cell .bl-logo--hokee {
+  height: 23px;
+}
+.bl-brand-cell .bl-logo--buds {
+  height: 32px;
+}
+
+.bl-craft {
   padding-top: 16px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 21px;
   color: var(--dim);
 }
 
-.about-experience {
+.bl-os-cell {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 8px;
   display: flex;
   flex-direction: column;
+  gap: 5px;
   min-width: 0;
 }
 
-.exp-head {
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 16px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--line-strong);
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  color: var(--faint);
-}
-
-.exp-ledger {
-  display: flex;
-  flex-direction: column;
-}
-
-.exp-row {
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 8px 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-  align-items: baseline;
-}
-
-.exp-row__period {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--dim);
-  white-space: nowrap;
-}
-
-.exp-row:first-child .exp-row__period {
-  color: var(--accent-text);
-}
-
-.exp-row__info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.exp-row__org {
-  font-size: 16px;
+.bl-os-cell b {
+  font-size: clamp(19px, 1.55vw, 23px);
   font-weight: 540;
-  line-height: 1.3;
+  line-height: 1.24;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+
+.bl-os-cell small {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 20px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================== Act 6: Exact Bleed Footer */
+.bl-foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 560;
+  line-height: 24px;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-.exp-row__role {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--dim);
+.bl-foot-mark {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
-/* ================================================================== Act 5: Monumental Bleed Closing */
-.closing-word {
-  font-size: clamp(44px, 8.2vw, 128px);
-  font-weight: 600;
-  line-height: 0.94;
-  letter-spacing: -0.048em;
-  color: var(--ink);
-  margin-bottom: clamp(28px, 3.6vw, 48px);
+.bl-foot-mark rect {
+  fill: #ffffff;
+  stroke: rgb(255 255 255 / 0.14);
 }
 
-.contact-row {
+html[data-theme='light'] .bl-foot-mark rect {
+  stroke: rgb(18 18 19 / 0.18);
+}
+
+.bl-foot-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.contact-email-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
-.contact-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
+  gap: 8px 26px;
   font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
+  font-weight: 480;
+  line-height: 22px;
+  color: var(--dim);
+}
+
+.bl-foot-links a,
+.bl-foot-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   transition: color var(--dur-fast) ease-out;
 }
 
-.contact-item--loc {
-  color: var(--dim);
-  font-weight: 480;
-}
-
-.copy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  color: var(--dim);
-  transition: border-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
-}
-
-.copy-btn[data-copied='true'] {
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-/* ================================================================== Sleek Bleed Cinema Lightbox Modal */
+/* ================================================================== Sleek Darkroom Cinema Modal */
 .cinema-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -778,7 +938,7 @@
 
 .cinema-modal {
   width: min(1040px, 100%);
-  background-color: var(--bg);
+  background-color: var(--page);
   border: 1px solid var(--line-strong);
   padding: clamp(16px, 2.2vw, 28px);
   display: flex;
@@ -799,15 +959,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  font-size: 12px;
+  gap: 8px 14px;
+  font-size: 14px;
+  font-weight: 480;
   color: var(--dim);
-}
-
-.cinema-modal__brand {
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--ink);
 }
 
 .cinema-modal__close {
@@ -818,7 +973,7 @@
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-xs);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 540;
   color: var(--ink);
   flex-shrink: 0;
@@ -858,10 +1013,10 @@
   gap: 10px;
   height: 48px;
   padding: 0 22px;
-  border-radius: var(--radius-sm);
-  background-color: var(--accent);
+  border-radius: var(--radius-btn);
+  background-color: var(--bd-brand);
   color: var(--accent-ink);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 560;
   letter-spacing: -0.01em;
   transition: background-color var(--dur-fast) ease-out, transform var(--dur-fast) var(--spring-damped);
@@ -905,9 +1060,9 @@
 }
 
 .cinema-modal__spec dt {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 12px;
+  font-weight: 540;
+  color: var(--dim);
 }
 
 .cinema-modal__spec dd {
@@ -920,103 +1075,115 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent-text);
+  color: var(--ink);
   font-weight: 540;
   transition: color var(--dur-fast) ease-out;
 }
 
-/* ================================================================== Hover Precision (Mouse Only) */
+/* ================================================================== Hover Precision */
 @media (hover: hover) {
-  .topbar__link:hover,
-  .theme-btn:hover,
-  .link-quiet:hover,
-  .film-plate__yt:hover,
-  .copy-btn:hover {
+  .bl-quiet:hover,
+  .bl-work-yt:hover,
+  .bl-foot-links a:hover,
+  .bl-foot-links button:hover,
+  .bl-words button:hover {
     color: var(--ink);
   }
 
-  .copy-btn:hover,
-  .cinema-modal__close:hover {
-    border-color: var(--ink);
-  }
-
-  .btn-bleed:hover,
+  .bl-btn:hover,
   .cinema-modal__play:hover {
-    background-color: var(--accent-hover);
+    background-color: var(--bd-brand-hover);
   }
 
-  .film-plate__play-trigger:hover,
-  .contact-item:hover {
-    color: var(--accent-text);
+  .bl-brand-item:hover .bl-logo,
+  .bl-brand-cell:hover .bl-logo {
+    opacity: 1;
   }
 
-  .film-triptych:hover .crop-mark {
-    border-color: var(--accent);
+  .bl-brand-tab:hover .bl-logo {
+    opacity: 0.78;
   }
 
-  .film-triptych:hover .film-triptych__img {
+  .bl-brand-tab[aria-selected='true']:hover .bl-logo {
+    opacity: 1;
+  }
+
+  .bl-triptych:hover .bl-crop::before,
+  .bl-triptych:hover .bl-crop::after {
+    background-color: var(--bd-brand);
+  }
+
+  .bl-triptych:hover .bl-triptych__img {
     transform: scale(1.018);
   }
 
-  .film-triptych:hover .film-triptych__cue {
+  .bl-triptych:hover .bl-triptych__cue {
     opacity: 1;
     transform: translateY(0);
   }
 
-  .bleed-word-tab:hover {
-    opacity: 0.78;
+  .cinema-modal__close:hover {
+    border-color: var(--ink);
   }
 
-  .bleed-word-tab[data-active='true']:hover {
-    opacity: 1;
+  .cinema-modal__yt:hover {
+    color: var(--bd-brand);
   }
 }
 
 /* ================================================================== Responsive Refinements */
 @media (max-width: 900px) {
-  .crop-mark {
-    width: 8px;
-    height: 8px;
+  .bl-crop--tl::before {
+    left: -11px;
+    width: 7px;
   }
-
-  .crop-mark--tl {
-    top: -7px;
-    left: -7px;
+  .bl-crop--tl::after {
+    top: -11px;
+    height: 7px;
   }
-
-  .crop-mark--tr {
-    top: -7px;
-    right: -7px;
+  .bl-crop--tr::before {
+    right: -11px;
+    width: 7px;
   }
-
-  .crop-mark--bl {
-    bottom: -7px;
-    left: -7px;
+  .bl-crop--tr::after {
+    top: -11px;
+    height: 7px;
   }
-
-  .crop-mark--br {
-    bottom: -7px;
-    right: -7px;
+  .bl-crop--bl::before {
+    left: -11px;
+    width: 7px;
+  }
+  .bl-crop--bl::after {
+    bottom: -11px;
+    height: 7px;
+  }
+  .bl-crop--br::before {
+    right: -11px;
+    width: 7px;
+  }
+  .bl-crop--br::after {
+    bottom: -11px;
+    height: 7px;
   }
 }
 
 @media (max-width: 720px) {
-  .proof-cell {
-    padding: 16px 14px 16px 0;
+  .bl-triptych__btn {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    aspect-ratio: auto;
   }
 
-  .proof-cell + .proof-cell {
-    padding-left: 16px;
+  .bl-triptych__cell--side {
+    aspect-ratio: 144 / 194;
+    height: auto;
   }
 
-  .proof-cell:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .proof-cell:nth-child(3),
-  .proof-cell:nth-child(4) {
-    border-top: 1px solid var(--line);
+  .bl-triptych__cell--center {
+    grid-column: 1 / -1;
+    order: -1;
+    aspect-ratio: 2 / 1;
+    height: auto;
   }
 
   .cinema-modal__specs {
@@ -1025,110 +1192,99 @@
   }
 }
 
-@media (max-width: 680px) {
-  .film-plate__top {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-  }
-
-  .film-plate__spec {
-    grid-column: 1 / -1;
-    order: 3;
-    font-size: 11px;
-  }
-
-  .film-triptych__btn {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    aspect-ratio: auto;
-  }
-
-  .film-triptych__cell--side {
-    aspect-ratio: 144 / 194;
-    height: auto;
-  }
-
-  .film-triptych__cell--center {
-    grid-column: 1 / -1;
-    order: -1;
-    aspect-ratio: 2 / 1;
-    height: auto;
-  }
-
-  .film-triptych__cue {
-    right: 10px;
-    bottom: 10px;
-    padding: 6px 10px;
-  }
-}
-
 @media (max-width: 640px) {
-  .hero-stage {
-    height: clamp(290px, 84vw, 380px);
+  .bl-hero {
+    --type: 74vw;
   }
 
-  .grade-stage {
-    height: 290px;
+  .bl-stage {
+    height: calc(var(--type) * 1.48 + 20px);
   }
 
-  .bleed-words {
+  .bl-word {
+    top: -14px;
+    left: -2.5vw;
+    transform: none;
+    line-height: 0.74;
+  }
+
+  .bl-word span {
+    display: block;
+  }
+
+  .bl-grip {
+    left: 48%;
+    top: 32%;
+    width: calc(var(--type) * 0.66);
+    height: calc(var(--type) * 0.825);
+  }
+
+  .bl-lead {
+    padding-top: 20px;
+    gap: 16px 24px;
+  }
+
+  .bl-go {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .bl-brands {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+    gap: 18px 16px;
+    padding: 20px 0;
+  }
+
+  .bl-brands .bl-logo--bose {
+    height: 14px;
+  }
+  .bl-brands .bl-logo--byonic {
+    height: 14px;
+  }
+  .bl-brands .bl-logo--breville {
+    height: 17px;
+  }
+  .bl-brands .bl-logo--swisse {
+    height: 18px;
+  }
+  .bl-brands .bl-logo--hokee {
+    height: 18px;
+  }
+  .bl-brands .bl-logo--buds {
+    height: 25px;
+  }
+
+  .bl-dark {
+    height: 400px;
+  }
+
+  .bl-lab {
+    height: 460px;
+  }
+
+  .bl-words {
     font-size: min(27px, 6.6vw);
   }
-}
 
-@media (max-width: 520px) {
-  .topbar__inner {
-    gap: 6px 10px;
+  .bl-brand-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .topbar__brand {
-    font-size: 14px;
-    gap: 6px;
+  .bl-brand-cell {
+    min-height: 76px;
+    padding: 14px 12px;
   }
 
-  .topbar__mark {
-    width: 15px;
-    height: 15px;
-  }
-
-  .topbar__nav {
-    gap: 10px;
-  }
-
-  .topbar__link {
-    font-size: 12.5px;
-  }
-
-  .theme-btn {
-    width: 32px;
-    height: 32px;
-  }
-
-  .exp-head {
-    display: none;
-  }
-
-  .exp-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding: 14px 0;
-  }
-
-  .grade-chip__hex {
-    display: none;
+  .bl-os-cell {
+    padding: 18px 0;
   }
 }
 
-@media (max-width: 360px) {
-  .topbar__brand span {
-    font-size: 13px;
-  }
-
-  .topbar__nav {
-    gap: 8px;
-  }
-
-  .topbar__link {
-    font-size: 11.5px;
+@media (max-width: 400px) {
+  .bl-foot-links {
+    gap: 8px 18px;
   }
 }

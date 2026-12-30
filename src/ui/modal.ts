@@ -22,7 +22,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(', ');
 
 /**
- * Lean Bleed Cinema Lightbox Modal.
+ * Sleek Bleed Cinema Lightbox Modal.
  * Click-to-play youtube-nocookie.com embed with strict focus retention on [data-modal-close]
  * so Escape always closes immediately, tears down the iframe, and restores focus cleanly.
  */
@@ -33,7 +33,7 @@ export function createCinemaModal(host: HTMLElement): ModalController {
   backdrop.dataset.caseModalBackdrop = 'true';
 
   const dialog = document.createElement('div');
-  dialog.className = 'cinema-modal crop-frame';
+  dialog.className = 'cinema-modal bl-trim';
   dialog.dataset.caseModal = 'true';
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
@@ -65,17 +65,21 @@ export function createCinemaModal(host: HTMLElement): ModalController {
     const youtubeId = YOUTUBE_ID_RE.test(film.youtubeId) ? film.youtubeId : null;
 
     dialog.innerHTML = `
-      <span class="crop-mark crop-mark--tl" aria-hidden="true"></span>
-      <span class="crop-mark crop-mark--tr" aria-hidden="true"></span>
-      <span class="crop-mark crop-mark--bl" aria-hidden="true"></span>
-      <span class="crop-mark crop-mark--br" aria-hidden="true"></span>
+      <span class="bl-crop bl-crop--tl" aria-hidden="true"></span>
+      <span class="bl-crop bl-crop--tr" aria-hidden="true"></span>
+      <span class="bl-crop bl-crop--bl" aria-hidden="true"></span>
+      <span class="bl-crop bl-crop--br" aria-hidden="true"></span>
 
       <div class="cinema-modal__bar">
-        <div class="cinema-modal__eyebrow mono tabular">
-          <span>${esc(film.indexLabel)}</span>
-          <span class="cinema-modal__brand">${esc(film.brand)}</span>
+        <div class="cinema-modal__eyebrow tabular">
+          <img
+            class="bl-logo bl-work-logo bl-logo--${esc(film.brandId)}"
+            src="${esc(film.logoSrc)}"
+            alt="${esc(film.brand)}"
+            decoding="async"
+          />
+          <span aria-hidden="true">·</span>
           <span>${esc(film.year)}</span>
-          <span>${film.kelvin}K</span>
         </div>
         <button
           type="button"
@@ -105,7 +109,7 @@ export function createCinemaModal(host: HTMLElement): ModalController {
                 <svg class="icon-play" viewBox="0 0 14 14" aria-hidden="true">
                   <polygon points="3,1.5 12.5,7 3,12.5" fill="currentColor" />
                 </svg>
-                <span>Play Film</span>
+                <span>Play film</span>
               </button>`
             : ''
         }
@@ -165,7 +169,7 @@ export function createCinemaModal(host: HTMLElement): ModalController {
         stage.appendChild(iframe);
         stage.dataset.playing = 'true';
 
-        // Keep focus on Close button so Escape always closes immediately (never call iframe.focus())
+        // Keep focus on Close button so Escape always closes immediately
         (closeBtn ?? dialog).focus();
       });
     }

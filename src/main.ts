@@ -4,14 +4,25 @@ import './styles/layout.css';
 import './styles/components.css';
 
 import { PORTFOLIO_DATA } from './data/portfolio.ts';
-import type { AppState, ThemeMode } from './data/types.ts';
-import { createGradeLab } from './engine/grade-lab.ts';
-import { createHeroShader } from './engine/hero-shader.ts';
+import type { AppState, BrandKey, ThemeMode } from './data/types.ts';
+import {
+  BENCH_SHADERS,
+  mountBleedBench,
+  type BenchShaderSpec,
+  type BleedBenchHandle,
+} from './engine/bleed-bench.ts';
+import {
+  mountBleedDarkroom,
+  type BleedDarkroomHandle,
+  type DarkroomFx,
+} from './engine/bleed-darkroom.ts';
+import { mountBleedHero, type BleedHeroHandle } from './engine/bleed-hero.ts';
+import { mountCurveEditor, type CurveEditorHandle } from './ui/curve-editor.ts';
 import { createCinemaModal } from './ui/modal.ts';
 import { renderPortfolioApp } from './ui/sections.ts';
 
 const THEME_STORAGE_KEY = 'yasin-theme';
-const THEME_COLOR_DARK = '#0a0a0b';
+const THEME_COLOR_DARK = '#0c0c0d';
 const THEME_COLOR_LIGHT = '#f6f5f2';
 
 function readInitialTheme(): ThemeMode {
@@ -40,7 +51,7 @@ function applyTheme(theme: ThemeMode): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // Ignore privacy-mode storage errors
+    // Ignore storage errors
   }
 }
 
@@ -50,65 +61,51 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to legacy selection copy
-  }
-
-  try {
-    const helper = document.createElement('textarea');
-    helper.value = text;
-    helper.setAttribute('readonly', 'true');
-    helper.style.position = 'fixed';
-    helper.style.opacity = '0';
-    helper.style.pointerEvents = 'none';
-    document.body.appendChild(helper);
-    helper.select();
-    const ok = document.execCommand('copy');
-    helper.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 function boot(): void {
   const mount = document.getElementById('app');
   if (!mount) {
     throw new Error('Missing #app root container.');
   }
 
-  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const initialBrand = PORTFOLIO_DATA.brandWorlds[0];
-  if (!initialBrand) {
-    throw new Error('Portfolio dataset requires at least one brand world.');
+  const initialShader = BENCH_SHADERS[0];
+  if (!initialBrand || !initialShader) {
+    throw new Error('Portfolio dataset requires brand worlds and bench shaders.');
   }
 
   const state: AppState = {
     theme: readInitialTheme(),
     activeBrandId: initialBrand.id,
-    gradeSplit: 0.52,
-    reducedMotion: reducedMotionQuery.matches,
+    darkroomSplit: 0.5,
+    darkroomFx: {
+      curves: true,
+      halation: true,
+      chromatic: false,
+      fluted: false,
+      duotone: false,
+      halftone: false,
+      grain: false,
+    },
+    activeShaderId: initialShader.id,
   };
 
   applyTheme(state.theme);
 
   const modal = createCinemaModal(document.body);
-  let heroShader: ReturnType<typeof createHeroShader> | null = null;
-  let gradeLab: ReturnType<typeof createGradeLab> | null = null;
-  let copyTimer: number | null = null;
+  let hero: BleedHeroHandle | null = null;
+  let darkroom: BleedDarkroomHandle | null = null;
+  let curveEditor: CurveEditorHandle | null = null;
+  let bench: BleedBenchHandle | null = null;
+
+  const isDark = (): boolean => state.theme === 'dark';
 
   function toggleTheme(): void {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     applyTheme(state.theme);
     app.updateTheme(state.theme);
-    heroShader?.setTheme(state.theme);
-    gradeLab?.setTheme(state.theme);
+    hero?.refreshTheme();
+    darkroom?.refreshTheme();
+    bench?.refreshTheme();
   }
 
   const app = renderPortfolioApp(mount, PORTFOLIO_DATA, state, {
@@ -122,82 +119,86 @@ function boot(): void {
       modal.open(film, triggerEl);
     },
 
-    onSelectBrandWorld(brandId: string): void {
+    onSelectDarkroomBrand(brandId: BrandKey): void {
       const world = PORTFOLIO_DATA.brandWorlds.find((item) => item.id === brandId);
       if (!world) return;
       state.activeBrandId = world.id;
-      app.updateBrandWorld(world);
-      gradeLab?.setBrandWorld(world);
+      app.updateDarkroomBrand(world);
+      void darkroom?.setPlate(world.plateSrc);
     },
 
-    onGradeSplitChange(ratio: number): void {
-      state.gradeSplit = ratio;
-      app.updateGradeSplit(ratio);
-      gradeLab?.setSplit(ratio);
+    onToggleDarkroomFx(fx: DarkroomFx): void {
+      const next = !state.darkroomFx[fx];
+      state.darkroomFx[fx] = next;
+      app.updateDarkroomFx(state.darkroomFx);
+      darkroom?.setEffect(fx, next);
     },
 
-    onCopyEmail(): void {
-      void copyTextToClipboard(PORTFOLIO_DATA.profile.email).then((copied) => {
-        if (!copied) return;
-        app.setCopyFeedback(true);
-        if (copyTimer !== null) {
-          window.clearTimeout(copyTimer);
-        }
-        copyTimer = window.setTimeout(() => {
-          app.setCopyFeedback(false);
-          copyTimer = null;
-        }, 1800);
-      });
+    onDarkroomSplitChange(ratio: number): void {
+      state.darkroomSplit = ratio;
+      app.updateDarkroomSplit(ratio);
+      darkroom?.setSplit(ratio);
+    },
+
+    onDarkroomPointerX(nx: number): void {
+      darkroom?.setPointerX(nx);
+    },
+
+    onSelectBenchShader(shaderId: BenchShaderSpec['id']): void {
+      const shader = BENCH_SHADERS.find((item) => item.id === shaderId);
+      if (!shader) return;
+      state.activeShaderId = shader.id;
+      app.updateBenchShader(shader);
+      bench?.setShader(shader.id);
+    },
+
+    onBenchParamChange(index: 0 | 1 | 2, value: number): void {
+      bench?.setParam(index, value);
     },
   });
 
-  heroShader = createHeroShader(
-    app.heroCanvas,
-    PORTFOLIO_DATA.heroPreset,
-    state.theme,
-    state.reducedMotion,
-  );
-  heroShader.onReadout?.((readout) => {
-    app.updateHeroReadout(readout);
+  // Mount Act 1: Edge-to-Edge Bleed Optical Hero
+  hero = mountBleedHero({
+    stage: app.heroStage,
+    wordEl: app.heroWord,
+    canvas: app.heroCanvas,
+    gripBtn: app.heroGrip,
+    isDark,
   });
 
-  gradeLab = createGradeLab(
-    app.gradeCanvas,
-    initialBrand,
-    state.gradeSplit,
-    state.theme,
-    state.reducedMotion,
-  );
+  // Mount Act 3: SVG Curve + Histogram Editor -> wired live to Bleed Darkroom
+  curveEditor = mountCurveEditor({
+    container: app.curveHost,
+    onChange: (p1, p2) => {
+      darkroom?.setCurve(p1, p2);
+    },
+  });
 
+  darkroom = mountBleedDarkroom({
+    container: app.darkroomStage,
+    canvas: app.darkroomCanvas,
+    isDark,
+    initialPlateSrc: initialBrand.plateSrc,
+    initialFx: state.darkroomFx,
+    onHistogram: (bins) => {
+      curveEditor?.setHistogram(bins);
+    },
+  });
+
+  // Mount Act 4: Full-Bleed Optical Shader Workbench
+  bench = mountBleedBench({
+    container: app.benchStage,
+    canvas: app.benchCanvas,
+    isDark,
+  });
+
+  // Keyboard shortcut 'T' toggles dark/light theme
   document.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isEditableTarget(event.target)) return;
     if (event.key === 't' || event.key === 'T') {
       toggleTheme();
     }
-  });
-
-  app.heroCanvas.addEventListener('keydown', (event: KeyboardEvent) => {
-    const step = event.shiftKey ? 72 : 36;
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      heroShader?.nudge?.(-step, 0);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      heroShader?.nudge?.(step, 0);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      heroShader?.nudge?.(0, -step);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      heroShader?.nudge?.(0, step);
-    }
-  });
-
-  reducedMotionQuery.addEventListener('change', (event: MediaQueryListEvent) => {
-    state.reducedMotion = event.matches;
-    heroShader?.setReducedMotion(event.matches);
-    gradeLab?.setReducedMotion(event.matches);
   });
 }
 

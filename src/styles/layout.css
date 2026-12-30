@@ -1,6 +1,7 @@
-/* Architectural Bleed container, 5-Act vertical rhythm, and responsive grids */
+/* Exact bleed.build layout primitives, uniform --gap rhythm, and responsive grids */
 
 #app {
+  position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -10,141 +11,80 @@
   flex: 1 0 auto;
 }
 
-.wrap {
+.bl-wrap {
   width: min(var(--max), 100% - 2 * var(--gut));
   margin-inline: auto;
 }
 
-/* ================================================================== Sticky Minimal Topbar */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-nav);
-  width: 100%;
-  background-color: var(--bg);
-  border-bottom: 1px solid var(--line);
+/* Uniform Bleed section-to-section rhythm */
+.bl-works,
+.bl-photo,
+.bl-bench,
+.bl-about,
+.bl-foot {
+  margin-top: var(--gap);
+  scroll-margin-top: 32px;
 }
 
-.topbar__inner {
-  min-height: var(--topbar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 28px;
+/* Exact Bleed .bl-under asymmetric 1fr 280px control grid */
+.bl-under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 40px 80px;
+  align-items: start;
+  padding-top: 32px;
 }
 
-/* ================================================================== Sections (5-Act Rhythm) */
-.sec {
-  margin-top: var(--sec-gap);
-  scroll-margin-top: calc(var(--topbar-h) + 28px);
+/* Exact Bleed .bl-pair 2-column balanced split */
+.bl-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+  align-items: stretch;
 }
 
-.sec-hero {
-  margin-top: clamp(18px, 2.2vw, 32px);
+/* Exact Bleed .bl-os 3x2 hairline experience grid */
+.bl-os {
+  margin-top: 72px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 56px;
 }
 
-.sec-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px 32px;
-  margin-bottom: clamp(24px, 3vw, 40px);
-}
-
-.sec-title {
-  font-size: clamp(26px, 3vw, 42px);
-  font-weight: 540;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-}
-
-.sec-meta {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--dim);
-}
-
-/* ================================================================== Act 1: Hero Rows */
-.hero-lead-row {
+/* Exact Bleed .bl-foot single-row footer */
+.bl-foot {
+  padding: 22px 0 32px;
+  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px 40px;
-  padding-top: clamp(18px, 2vw, 28px);
-  margin-top: clamp(18px, 2vw, 26px);
-  border-top: 1px solid var(--line);
 }
 
-.hero-lead-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
+/* ================================================================== Responsive */
+@media (max-width: 960px) {
+  .bl-under {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px 40px;
+    padding-top: 24px;
+  }
 
-.proof-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(22px, 2.8vw, 36px);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-/* ================================================================== Act 2: Monumental Works Stack */
-.works-stack {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(56px, 7vw, 108px);
-}
-
-/* ================================================================== Act 4: About & Experience Split */
-.about-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
-  gap: clamp(40px, 6vw, 96px);
-  align-items: start;
-}
-
-/* ================================================================== Footer */
-.site-footer {
-  margin-top: clamp(64px, 7vw, 108px);
-  padding: 20px 0 32px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  font-size: 13px;
-  color: var(--dim);
-}
-
-/* ================================================================== Breakpoints */
-@media (max-width: 900px) {
-  .about-grid {
+  .bl-pair {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
   }
-}
 
-@media (max-width: 720px) {
-  .proof-strip {
+  .bl-os {
+    margin-top: 56px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 36px;
   }
 }
 
-@media (max-width: 560px) {
-  .hero-lead-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .site-footer {
-    flex-direction: column;
-    align-items: flex-start;
+@media (max-width: 600px) {
+  .bl-os {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
