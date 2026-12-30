@@ -183,6 +183,17 @@ function auditDistAssets() {
     }
   }
 
+  for (const filePath of allFiles) {
+    if (path.extname(filePath).toLowerCase() !== '.js') continue;
+    const js = fs.readFileSync(filePath, 'utf8');
+    const relJs = path.relative(DIST_DIR, filePath).replaceAll('\\', '/');
+    const jsAssetRegex = /["'](\.\/(?:logos|plates|fonts)\/[^"']+\.[a-z0-9]+)["']/gi;
+    let jm;
+    while ((jm = jsAssetRegex.exec(js)) !== null) {
+      refs.push({ source: 'index.html', raw: jm[1], fromJs: relJs });
+    }
+  }
+
   const checkedReferences = [];
   const missingReferences = [];
 
@@ -810,9 +821,6 @@ async function main() {
       }
       const manRes = await fetch(new URL('./site.webmanifest', location.href));
       const man = manRes.ok ? await manRes.json() : null;
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         title: document.title,
@@ -845,9 +853,6 @@ async function main() {
       const themeRect = themeBtn ? themeBtn.getBoundingClientRect() : null;
       const bodyText = document.body.innerText || '';
       const hasEmEnDash = /[—–]/.test(bodyText);
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         monoCount: monoHits.length,
@@ -884,9 +889,6 @@ async function main() {
       const broken = imgs
         .filter((img) => !img.complete || img.naturalWidth === 0)
         .map((img) => img.getAttribute('src'));
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         totalImages: imgs.length,
@@ -918,9 +920,6 @@ async function main() {
       const expCount = document.querySelectorAll('.bl-os-cell').length;
       const brandWallCount = document.querySelectorAll('.bl-brand-cell').length;
       const footerExists = Boolean(document.querySelector('footer.bl-foot'));
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return { sections, worksCount, expCount, brandWallCount, footerExists };
     })()`);
@@ -953,11 +952,7 @@ async function main() {
       const knots = Array.from(document.querySelectorAll('.bd-curve-knot'));
 
       if (tabs.length !== 6 || fxBtns.length !== 7 || !stage || !splitEl || knots.length !== 2) {
-        // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
-
-      return { ok: false, reason: 'Missing darkroom controls' };
+        return { ok: false, reason: 'Missing darkroom controls' };
       }
 
       const defaultActiveFx = fxBtns
@@ -1070,10 +1065,6 @@ async function main() {
       await new Promise((r) => setTimeout(r, 150));
       const afterVal = firstOut?.textContent?.trim();
 
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
-
       return {
         ok:
           radios.length === 5 &&
@@ -1110,9 +1101,6 @@ async function main() {
       const start = window.__verifyRafCalls || 0;
       await new Promise((r) => setTimeout(r, 850));
       const end = window.__verifyRafCalls || 0;
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return { start, end, delta: end - start };
     })()`);
@@ -1209,9 +1197,6 @@ async function main() {
       trigger.click();
       const dialog = document.querySelector('[data-case-modal][role="dialog"]');
       const playBtn = dialog?.querySelector('[data-modal-play]');
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         ok: Boolean(dialog && playBtn) && document.querySelectorAll('iframe').length === 0,
@@ -1230,9 +1215,6 @@ async function main() {
       if (!iframe) return { ok: false, reason: 'iframe missing' };
       const r = iframe.getBoundingClientRect();
       const focusOnClose = document.activeElement?.hasAttribute('data-modal-close') || false;
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         ok:
@@ -1267,9 +1249,6 @@ async function main() {
     const boseClose = await cdp.evalValue(`(() => {
       const dialog = document.querySelector('[data-case-modal][role="dialog"]');
       const closed = !dialog || Boolean(dialog.closest('[hidden]'));
-      // Re-align darkroom top cleanly so full stage + 7 switches + curve/histogram frame cleanly
-      document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-      window.scrollBy(0, -14);
 
       return {
         closed,
@@ -1467,7 +1446,7 @@ async function main() {
       modal: mobile320Modal,
     };
 
-    // Check 12: prefers-reduced-motion: reduce
+    // Check 12: prefers-reduced-motion: reduce (layout + 0 onscreen rAF/sec)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
       height: 900,
@@ -1479,14 +1458,80 @@ async function main() {
     });
     await navigateAndWait(cdp, httpServer.baseUrl);
     await waitForHeroGpu(cdp, 6500);
-    const reducedMotionInfo = await cdp.evalValue(`(() => ({
-      matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }))()`);
+    await waitForSettle(cdp, 250);
+    const reducedMotionInfo = await cdp.evalValue(`(async () => {
+      const start = window.__verifyRafCalls || 0;
+      await new Promise((r) => setTimeout(r, 600));
+      const end = window.__verifyRafCalls || 0;
+      return {
+        matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        onscreenRafDelta: end - start,
+      };
+    })()`);
     report.checks.reducedMotion = {
-      ok: reducedMotionInfo.matches && reducedMotionInfo.scrollWidth <= reducedMotionInfo.innerWidth,
+      ok:
+        reducedMotionInfo.matches &&
+        reducedMotionInfo.scrollWidth <= reducedMotionInfo.innerWidth &&
+        reducedMotionInfo.onscreenRafDelta === 0,
       ...reducedMotionInfo,
+    };
+
+    // Check 13: WebGL2 context-loss 2D fallback (Darkroom & Bench swap to working 2D canvas)
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+    await navigateAndWait(cdp, httpServer.baseUrl);
+    await waitForHeroGpu(cdp, 6500);
+    await cdp.evalValue(`document.getElementById('darkroom')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 350);
+    const darkLoss = await cdp.evalValue(`(() => {
+      const before = document.querySelector('[data-darkroom-canvas]');
+      const gl = before?.getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_lose_context');
+      if (!before || !ext) return { skipped: true, ok: false };
+      ext.loseContext();
+      return { triggered: true };
+    })()`);
+    await waitForSettle(cdp, 220);
+    const darkAfterLoss = await cdp.evalValue(`(() => {
+      const after = document.querySelector('[data-darkroom-canvas]');
+      const ctx = after?.getContext('2d');
+      return { hasCanvas: Boolean(after), has2dCtx: Boolean(ctx), w: after?.width || 0, h: after?.height || 0 };
+    })()`);
+    const darkFallbackPixels = await auditCanvasPixels(cdp, '[data-darkroom-canvas]');
+
+    await cdp.evalValue(`document.getElementById('optics')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
+    await waitForSettle(cdp, 350);
+    const benchLoss = await cdp.evalValue(`(() => {
+      const before = document.querySelector('[data-bench-canvas]');
+      const gl = before?.getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_lose_context');
+      if (!before || !ext) return { skipped: true, ok: false };
+      ext.loseContext();
+      return { triggered: true };
+    })()`);
+    await waitForSettle(cdp, 220);
+    const benchAfterLoss = await cdp.evalValue(`(() => {
+      const after = document.querySelector('[data-bench-canvas]');
+      const ctx = after?.getContext('2d');
+      return { hasCanvas: Boolean(after), has2dCtx: Boolean(ctx), w: after?.width || 0, h: after?.height || 0 };
+    })()`);
+    const benchFallbackPixels = await auditCanvasPixels(cdp, '[data-bench-canvas]');
+
+    report.checks.webglContextLossFallback = {
+      ok:
+        Boolean(darkLoss.triggered) &&
+        darkAfterLoss.has2dCtx &&
+        Boolean(darkFallbackPixels.nonUniform) &&
+        Boolean(benchLoss.triggered) &&
+        benchAfterLoss.has2dCtx &&
+        Boolean(benchFallbackPixels.nonUniform),
+      darkAfterLoss,
+      darkFallbackPixels,
+      benchAfterLoss,
+      benchFallbackPixels,
     };
 
     // Shot 12: Favicon Visual Preview (16px, 32px, 64px on dark & light browser tabs)

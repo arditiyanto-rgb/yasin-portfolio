@@ -762,7 +762,10 @@ function buildBenchProgram(
 // =============================================================================
 
 export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
-  const { container, canvas, isDark } = opts;
+  const { container, isDark } = opts;
+  let canvas = opts.canvas;
+  let contextLostAttached = false;
+  let resizeObserver: ResizeObserver | null = null;
 
   let destroyed = false;
   let activeShaderId: ShaderId = 'chromatic-glass';
@@ -861,7 +864,46 @@ export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
   const programs = new Map<ShaderId, CompiledBenchProgram>();
 
   let backend: 'webgl2' | '2d' = gl && sharedVert && vao && posterTex ? 'webgl2' : '2d';
-  let ctx2d: CanvasRenderingContext2D | null = backend === '2d' ? canvas.getContext('2d') : null;
+  let ctx2d: CanvasRenderingContext2D | null = null;
+
+  function onContextLost(ev: Event): void {
+    ev.preventDefault();
+    stopLoop();
+    switchTo2dFallback();
+    renderStaticFrame();
+  }
+
+  function switchTo2dFallback(): void {
+    backend = '2d';
+    if (ctx2d) return;
+    const direct = canvas.getContext('2d');
+    if (direct) {
+      ctx2d = direct;
+      return;
+    }
+    const next = canvas.cloneNode(false) as HTMLCanvasElement;
+    next.width = canvas.width;
+    next.height = canvas.height;
+    if (contextLostAttached) {
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      contextLostAttached = false;
+    }
+    if (resizeObserver && canvas !== container) {
+      resizeObserver.unobserve(canvas);
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.replaceChild(next, canvas);
+    }
+    canvas = next;
+    if (resizeObserver && canvas !== container) {
+      resizeObserver.observe(canvas);
+    }
+    ctx2d = canvas.getContext('2d');
+  }
+
+  if (backend === '2d') {
+    switchTo2dFallback();
+  }
 
   function ensureProgram(id: ShaderId): CompiledBenchProgram | null {
     if (backend !== 'webgl2' || !gl || !sharedVert) return null;
@@ -869,8 +911,7 @@ export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
     if (cached) return cached;
     const compiled = buildBenchProgram(gl, sharedVert, SHADER_SOURCES[id]);
     if (!compiled) {
-      backend = '2d';
-      ctx2d = canvas.getContext('2d');
+      switchTo2dFallback();
       return null;
     }
     programs.set(id, compiled);
@@ -879,8 +920,7 @@ export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
 
   // Compile default Chromatic Glass program up-front to verify backend accurately
   if (backend === 'webgl2' && !ensureProgram(activeShaderId)) {
-    backend = '2d';
-    ctx2d = canvas.getContext('2d');
+    switchTo2dFallback();
   }
 
   function uploadPosterTexture(): void {
@@ -1267,20 +1307,16 @@ export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
     }
   };
 
-  const onContextLost = (ev: Event): void => {
-    ev.preventDefault();
-    backend = '2d';
-    ctx2d = canvas.getContext('2d');
-    renderStaticFrame();
-  };
-
   container.addEventListener('pointermove', onPointerMove, { passive: true });
   container.addEventListener('pointerdown', onPointerDown, { passive: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
-  canvas.addEventListener('webglcontextlost', onContextLost);
+  if (backend === 'webgl2') {
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    contextLostAttached = true;
+  }
   reducedMotionQuery?.addEventListener('change', onReducedMotionChange);
 
-  const resizeObserver =
+  resizeObserver =
     typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   resizeObserver?.observe(container);
   if (canvas !== container) {
@@ -1367,9 +1403,12 @@ export function mountBleedBench(opts: BleedBenchOptions): BleedBenchHandle {
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      canvas.removeEventListener('webglcontextlost', onContextLost);
+      if (contextLostAttached) {
+        canvas.removeEventListener('webglcontextlost', onContextLost);
+        contextLostAttached = false;
+      }
       reducedMotionQuery?.removeEventListener('change', onReducedMotionChange);
-      if (gl) {
+      if (gl && !gl.isContextLost()) {
         for (const entry of programs.values()) {
           gl.deleteProgram(entry.program);
         }

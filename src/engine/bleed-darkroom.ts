@@ -676,7 +676,9 @@ function uploadPlateTexture(
 // =============================================================================
 
 export function mountBleedDarkroom(opts: BleedDarkroomOptions): BleedDarkroomHandle {
-  const { container, canvas, isDark, initialPlateSrc, initialFx, onHistogram } = opts;
+  const { container, isDark, initialPlateSrc, initialFx, onHistogram } = opts;
+  let canvas = opts.canvas;
+  let contextLostAttached = false;
 
   let destroyed = false;
   let inView = true;
@@ -752,10 +754,44 @@ export function mountBleedDarkroom(opts: BleedDarkroomOptions): BleedDarkroomHan
   let gpuActive = Boolean(
     gl && pass1Prog && pass2Prog && vao && fallbackTex && lutTex && gradeFbo && gradeTex,
   );
-  let ctx2d: CanvasRenderingContext2D | null = !gpuActive ? canvas.getContext('2d') : null;
+  let ctx2d: CanvasRenderingContext2D | null = null;
   let activePlateTex: WebGLTexture | null = fallbackTex;
   let fboW = 0;
   let fboH = 0;
+
+  function onContextLost(e: Event): void {
+    e.preventDefault();
+    stopLoop();
+    switchTo2dFallback();
+    dirty = true;
+    render2dFallback();
+  }
+
+  function switchTo2dFallback(): void {
+    gpuActive = false;
+    if (ctx2d) return;
+    const direct = canvas.getContext('2d');
+    if (direct) {
+      ctx2d = direct;
+      return;
+    }
+    const next = canvas.cloneNode(false) as HTMLCanvasElement;
+    next.width = canvas.width;
+    next.height = canvas.height;
+    if (contextLostAttached) {
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      contextLostAttached = false;
+    }
+    if (canvas.parentNode) {
+      canvas.parentNode.replaceChild(next, canvas);
+    }
+    canvas = next;
+    ctx2d = canvas.getContext('2d');
+  }
+
+  if (!gpuActive) {
+    switchTo2dFallback();
+  }
 
   const p1Loc =
     gl && pass1Prog
@@ -832,8 +868,7 @@ export function mountBleedDarkroom(opts: BleedDarkroomOptions): BleedDarkroomHan
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     if (status !== gl.FRAMEBUFFER_COMPLETE) {
-      gpuActive = false;
-      ctx2d = canvas.getContext('2d');
+      switchTo2dFallback();
       return false;
     }
     pass1Dirty = true;
@@ -1213,15 +1248,10 @@ export function mountBleedDarkroom(opts: BleedDarkroomOptions): BleedDarkroomHan
   };
   motionQuery?.addEventListener('change', onMotionChange);
 
-  const onContextLost = (e: Event): void => {
-    e.preventDefault();
-    stopLoop();
-    gpuActive = false;
-    ctx2d = canvas.getContext('2d');
-    dirty = true;
-    render2dFallback();
-  };
-  canvas.addEventListener('webglcontextlost', onContextLost);
+  if (gpuActive) {
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    contextLostAttached = true;
+  }
 
   // Initial synchronous frame-1 mount (zero blank flash + 0 idle rAF)
   uploadLutTexture();
@@ -1299,9 +1329,12 @@ export function mountBleedDarkroom(opts: BleedDarkroomOptions): BleedDarkroomHan
       ro?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       motionQuery?.removeEventListener('change', onMotionChange);
-      canvas.removeEventListener('webglcontextlost', onContextLost);
+      if (contextLostAttached) {
+        canvas.removeEventListener('webglcontextlost', onContextLost);
+        contextLostAttached = false;
+      }
 
-      if (gl) {
+      if (gl && !gl.isContextLost()) {
         for (const entry of plateCache.values()) {
           if (entry.texture) gl.deleteTexture(entry.texture);
         }
